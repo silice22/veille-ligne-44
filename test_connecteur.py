@@ -19,6 +19,7 @@ import connecteur as c
 import db
 import gares as g
 import gtfs as gtfs_mod
+import soire
 from collecteur import surveiller
 from travaux import parse_siri_sx
 
@@ -180,6 +181,152 @@ class TestGTFS(unittest.TestCase):
         self.assertEqual(aller[0]["heure_arrivee"], "09:20")
         retour = gtfs_mod.circulations_pour_couple(gtfs, "Agen", "Beautiran")
         self.assertEqual(retour, [])
+
+
+def gtfs_zip_avec_calendrier() -> bytes:
+    """Mini GTFS avec calendrier et vrais numéros de trains."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("stops.txt", "stop_id,stop_name,parent_station\n"
+                                 "S_BX,Bordeaux Saint-Jean,\n"
+                                 "S_LR,La Réole,\n"
+                                 "S_AG,Agen,\n"
+                                 "S_PA,Paris Montparnasse,\n")
+        zf.writestr("routes.txt", "route_id,route_short_name\n44,44\n")
+        # trip_id GTFS SNCF : contient le numéro de train (ex. 865340)
+        zf.writestr("trips.txt", "route_id,service_id,trip_id\n"
+                                 "44,S_TOUS,865340-20261221-LR-BX\n"
+                                 "44,S_JOURNEE,865342-20261222-LR-BX\n"
+                                 "44,S_JAMAIS,865576-20261221-LR-BX\n")
+        zf.writestr("calendar.txt",
+                    "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,"
+                    "start_date,end_date\n"
+                    "S_TOUS,1,1,1,1,1,1,1,20260101,20271231\n"
+                    "S_JOURNEE,1,1,1,1,1,1,1,20260101,20271231\n"
+                    "S_JAMAIS,0,0,0,0,0,0,0,20260101,20271231\n")
+        # le 865342 (S_JOURNEE) est retiré le 21/12/2026 (grève) ;
+        # le 865576 (S_JAMAIS) est ajouté exceptionnellement ce jour-là
+        zf.writestr("calendar_dates.txt",
+                    "service_id,date,exception_type\n"
+                    "S_JOURNEE,20261221,2\n"
+                    "S_JAMAIS,20261221,1\n")
+        zf.writestr("stop_times.txt",
+                    "trip_id,stop_id,stop_sequence,departure_time,arrival_time\n"
+                    "865340-20261221-LR-BX,S_LR,1,06:49:00,06:49:00\n"
+                    "865340-20261221-LR-BX,S_BX,2,07:38:00,07:38:00\n"
+                    "865342-20261222-LR-BX,S_LR,1,11:04:00,11:04:00\n"
+                    "865342-20261222-LR-BX,S_BX,2,11:53:00,11:53:00\n"
+                    "865576-20261221-LR-BX,S_LR,1,17:10:00,17:10:00\n"
+                    "865576-20261221-LR-BX,S_BX,2,18:00:00,18:00:00\n")
+    return buf.getvalue()
+
+
+SIRI_SUPPRESSION_DEMO = """<?xml version="1.0"?>
+<Siri><ServiceDelivery><SituationExchangeDelivery><Situations>
+  <PtSituationElement>
+    <ValidityPeriod><StartTime>2026-12-20T01:27:00+01:00</StartTime>
+                    <EndTime>2026-12-21T01:27:00+01:00</EndTime></ValidityPeriod>
+    <Summary xml:lang="FR">Incident lors de la préparation du train : Votre TER du 21/12 sera supprimé.</Summary>
+    <Description xml:lang="FR">Votre TER du 21/12 sera supprimé. Bus de substitution mis en place.</Description>
+    <Consequences><Consequence><Affects><VehicleJourneys>
+      <AffectedVehicleJourney><VehicleJourneyRef>865340</VehicleJourneyRef>
+    </AffectedVehicleJourney></VehicleJourneys></Affects></Consequence></Consequences>
+  </PtSituationElement>
+  <PtSituationElement>
+    <Summary xml:lang="FR">Le TER n° 865872 Monsempron-Libos 09:56 Agen 10:43 du 21/12/26 est supprimé</Summary>
+    <ValidityPeriod><StartTime>2026-12-21T08:00:00+01:00</StartTime>
+                    <EndTime>2026-12-21T12:00:00+01:00</EndTime></ValidityPeriod>
+  </PtSituationElement>
+  <PtSituationElement>
+    <Summary xml:lang="FR">Travaux Lyon Perrache du 21/12</Summary>
+    <ValidityPeriod><StartTime>2026-12-21T08:00:00+01:00</StartTime>
+                    <EndTime>2026-12-21T12:00:00+01:00</EndTime></ValidityPeriod>
+  </PtSituationElement>
+  <PtSituationElement>
+    <Summary xml:lang="FR">Incident Nevers : Votre TER du 20/12 sera supprimé.</Summary>
+    <ValidityPeriod><StartTime>2026-12-20T08:00:00+01:00</StartTime>
+                    <EndTime>2026-12-20T12:00:00+01:00</EndTime></ValidityPeriod>
+    <Consequences><Consequence><Affects><VehicleJourneys>
+      <AffectedVehicleJourney><VehicleJourneyRef>865340</VehicleJourneyRef>
+    </AffectedVehicleJourney></VehicleJourneys></Affects></Consequence></Consequences>
+  </PtSituationElement>
+</Situations></SituationExchangeDelivery></ServiceDelivery></Siri>
+"""
+
+
+class TestSoire(unittest.TestCase):
+    """Niveau 2 : veille du soir (GTFS daté + situations par numéro)."""
+
+    @classmethod
+    def setUpClass(cls):
+        chemin = "/tmp/gtfs_calendrier.zip"
+        with open(chemin, "wb") as f:
+            f.write(gtfs_zip_avec_calendrier())
+        cls.gtfs = gtfs_mod.charger_gtfs(chemin)
+
+    def test_numero_extrait_du_trip_id(self):
+        numeros = sorted(c["numero"] for c in self.gtfs["circulations"])
+        self.assertEqual(numeros, ["865340", "865342", "865576"])
+
+    def test_calendrier_et_exceptions(self):
+        # le 21/12/2026 (lundi) : S_TOUS retiré, S_JAMAIS ajouté
+        demain = "2026-12-21"
+        trains = gtfs_mod.circulations_pour_couple(
+            self.gtfs, "La Réole", "Bordeaux Saint-Jean", demain)
+        self.assertEqual([t["numero"] for t in trains], ["865340", "865576"])
+        # le 22/12 : calendrier normal, S_JAMAIS ne circule pas
+        trains = gtfs_mod.circulations_pour_couple(
+            self.gtfs, "La Réole", "Bordeaux Saint-Jean", "2026-12-22")
+        self.assertEqual([t["numero"] for t in trains], ["865340", "865342"])
+
+    def test_situations_par_numero_et_par_gare(self):
+        # numéros de demain : 865340 et 865576 (cf. calendrier)
+        numeros = {"865340", "865576"}
+        res = soire.situations_pour_demain(
+            SIRI_SUPPRESSION_DEMO, "2026-12-21", numeros,
+            ["La Réole", "Bordeaux Saint-Jean"])
+        titres = [r["titre"] for r in res]
+        # 865340 (par référence SIRI), 865872 (gare Agen du trajet ? non :
+        # gares du trajet = La Réole/Bordeaux ; 865872 ne cite pas ces gares
+        # et n'est pas dans numeros -> exclu). Nevers = jour 20/12 -> exclu.
+        self.assertEqual(len(res), 1, titres)
+        self.assertIn("865340", res[0]["numeros"])
+
+    def test_situation_par_gare_du_trajet(self):
+        xml = SIRI_SUPPRESSION_DEMO.replace(
+            "Le TER n° 865872 Monsempron-Libos 09:56 Agen 10:43 du 21/12/26",
+            "Le TER n° 999999 La Réole 06:49 Bordeaux 07:38 du 21/12/26")
+        res = soire.situations_pour_demain(
+            xml, "2026-12-21", {"865340"}, ["La Réole", "Bordeaux Saint-Jean"])
+        self.assertEqual(len(res), 2)  # 865340 (numéro) + gare La Réole citée
+
+    def test_compose_email(self):
+        res = soire.situations_pour_demain(
+            SIRI_SUPPRESSION_DEMO, "2026-12-21", {"865340"},
+            ["La Réole", "Bordeaux Saint-Jean"])
+        sujet, corps = soire.compose_email(
+            "2026-12-21", "La Réole", "Bordeaux Saint-Jean",
+            [{"numero": "865340", "heure_depart": "06:49", "heure_arrivee": "07:38"}],
+            [], res)
+        self.assertIn("suppression", sujet)
+        self.assertIn("TER n° 865340 : 06:49 → 07:38", corps)
+        self.assertIn("lundi 21 décembre 2026", corps)
+
+    def test_gravite_et_publication_json(self):
+        """La veille du soir publie annonces-demain.json pour l'appli web."""
+        res = soire.situations_pour_demain(
+            SIRI_SUPPRESSION_DEMO, "2026-12-21", {"865340"},
+            ["La Réole", "Bordeaux Saint-Jean"])
+        self.assertEqual(res[0]["gravite"], "rouge")  # « sera supprimé »
+        chemin = "/tmp/annonces-demain.json"
+        soire.ecrire_annonces(chemin, "2026-12-21", "La Réole", "Bordeaux Saint-Jean",
+                              [], [], res)
+        with open(chemin, encoding="utf-8") as f:
+            data = json.load(f)
+        self.assertEqual(data["date"], "2026-12-21")
+        self.assertEqual(len(data["annonces"]), 1)
+        self.assertEqual(data["annonces"][0]["numeros"], ["865340"])
+        self.assertEqual(data["annonces"][0]["gravite"], "rouge")
 
 
 class TestTravauxSIRI(unittest.TestCase):

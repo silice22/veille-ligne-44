@@ -13,5 +13,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Tests du module (23 tests hors ligne, aucune clé requise)
+      - name: Tests du module (31 tests hors ligne, aucune clé requise)
         run: python3 test_connecteur.py

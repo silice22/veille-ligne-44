@@ -1,0 +1,63 @@
+name: Veille du soir (17h05 Paris)
+
+on:
+  schedule:
+    # 16:05 UTC = 17:05 Paris (heure d'hiver) ; 18:05 en été
+    - cron: "5 16 * * *"
+  workflow_dispatch: {}   # déclenchement manuel depuis l'onglet Actions
+
+permissions:
+  contents: write   # pour commiter annonces-demain.json (visible dans l'appli)
+
+concurrency:
+  group: veille-soire
+  cancel-in-progress: false
+
+jobs:
+  recap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Le GTFS « Horaires SNCF » fait quelques centaines de Mo :
+      # on le met en cache pour une semaine (clé = n° de semaine ISO).
+      - name: Semaine courante (clé de cache)
+        id: semaine
+        run: echo "num=$(date -u +GW%V-%Y)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: .cache-veille44
+          key: gtfs-${{ steps.semaine.outputs.num }}
+
+      - name: Veille du soir (annonces confirmées du lendemain)
+        env:
+          TRAJET_DEP: "La Réole"
+          TRAJET_ARR: "Bordeaux Saint-Jean"
+        run: |
+          if [ -f .cache-veille44/gtfs.zip ]; then
+            echo "GTFS en cache : $(du -h .cache-veille44/gtfs.zip)"
+            GTFS_ZIP=.cache-veille44/gtfs.zip python3 soire.py || python3 soire.py
+          else
+            python3 soire.py
+          fi
+
+      - name: Publication pour l'appli web (annonces-demain.json)
+        run: |
+          if git status --porcelain annonces-demain.json | grep -q .; then
+            git config user.name "veille-ligne-44"
+            git config user.email "actions@users.noreply.github.com"
+            git add annonces-demain.json
+            git commit -m "Veille du soir : annonces confirmées du $(TZ=Europe/Paris date -d tomorrow +%d/%m)"
+            git push
+          else
+            echo "annonces-demain.json inchangé, rien à publier"
+          fi
+
+      - name: Archive du récap (trace)
+        run: cat recap.log 2>/dev/null || true

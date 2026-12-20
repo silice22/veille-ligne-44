@@ -385,6 +385,18 @@ function afficherDemain(){
       ${ev.desc ? `<div class="muted" style="margin-top:2px">${ev.desc.slice(0,400)}</div>` : ""}
     </div>`;
   let html = "";
+  // annonces confirmées par la veille du soir (fichier publié chaque soir,
+  // lu ici : supprimer par numéro de train, sans gare citée)
+  if (DEMAIN_FICHIER && DEMAIN_FICHIER.annonces && DEMAIN_FICHIER.annonces.length) {
+    const blocConf = a => `
+      <div style="margin-bottom:10px">
+        <span class="dot" style="background:${a.gravite === "rouge" ? "var(--bad)" : a.gravite === "orange" ? "var(--warn)" : "#38bdf8"}"></span><b>${a.titre || "Annonce SNCF"}</b>
+        ${a.numeros && a.numeros.length ? `<div class="muted" style="margin-top:2px">Trains n° ${a.numeros.join(", ")}</div>` : ""}
+        ${a.description ? `<div class="muted" style="margin-top:2px">${a.description.slice(0, 400)}</div>` : ""}
+      </div>`;
+    html += `<div style="margin-bottom:6px;font-weight:600">⚠ Suppressions confirmées (veille SNCF du soir)</div>`
+          + DEMAIN_FICHIER.annonces.map(blocConf).join("");
+  }
   if (pourTrajet.length) html += `<div style="margin-bottom:6px;font-weight:600">Votre trajet (${a} ⇄ ${b})</div>` + pourTrajet.map(bloc).join("");
   if (autres.length) html += `<div style="margin:10px 0 6px;font-weight:600" class="muted">Reste de la ligne 44</div>` + autres.map(bloc).join("");
   if (!html) { $("demainBox").hidden = true; return; }
@@ -401,8 +413,22 @@ $("btnRetour").onclick = () => { sens.mode = "retour";
 
 let DERNIER_TRAINS = [];
 let DERNIER_EVTS = [];
+let DEMAIN_FICHIER = null;
+
+// Annonces confirmées publiées chaque soir dans le dépôt (veille niveau 2) :
+// le job GitHub Actions écrit annonces-demain.json à côté de la page.
+async function chargerAnnoncesDemain(){
+  try {
+    const rep = await fetch("annonces-demain.json", { cache: "no-store" });
+    const j = await rep.json();
+    const demain = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    DEMAIN_FICHIER = (j && j.date === demain) ? j : null;  // périmé -> ignoré
+  } catch (e) { DEMAIN_FICHIER = null; }
+  afficherDemain();
+}
 charger().then(t => { DERNIER_TRAINS = t; });
-setInterval(async () => { DERNIER_TRAINS = await charger(); }, 120000);
+chargerAnnoncesDemain();
+setInterval(async () => { DERNIER_TRAINS = await charger(); chargerAnnoncesDemain(); }, 120000);
 </script>
 </body>
 </html>
