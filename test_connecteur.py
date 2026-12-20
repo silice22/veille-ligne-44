@@ -660,6 +660,39 @@ class TestFicheHoraires(unittest.TestCase):
         self.assertIsNone(self.fiche.parser_fiche("Bla bla sans circulations"))
         self.assertIsNone(self.fiche.parser_fiche(""))
 
+    def test_candidats_urls(self):
+        urls = self.fiche.candidats_urls()
+        self.assertGreaterEqual(len(urls), 18)
+        # les deux graphies observées chez la SNCF, avec et sans espace
+        self.assertIn("https://ter-fiches-horaires.sncf.fr/publish/"
+                      "Affiche_TERNA_L%2044_Bordeaux_Agen.pdf", urls)
+        self.assertIn("https://ter-fiches-horaires.sncf.fr/publish/"
+                      "Affiche_TERNA_L44_Bordeaux_Agen_v2.pdf", urls)
+
+    def test_pour_demain_touve_la_bonne_fiche(self):
+        """Le job essaie les adresses jusqu'à trouver celle du bon jour."""
+        texte_v2 = self.texte.replace("LUNDI 21", "DIMANCHE 20")
+        appels = []
+        def faux_telecharger(url, timeout=60):
+            appels.append(url)
+            if url.endswith("_v2.pdf"):
+                return b"pdf-factice"
+            raise OSError("404")
+        def faux_extraire(data):
+            return texte_v2
+        self.fiche.telecharger = faux_telecharger
+        self.fiche.extraire_texte = faux_extraire
+        try:
+            parsed = self.fiche.pour_demain("2026-12-20")
+            self.assertEqual(parsed["circulations_le"], "2026-12-20")
+            self.assertTrue(parsed["url"].endswith("_v2.pdf"))
+            # une fiche pour un autre jour est ignorée
+            self.assertIsNone(self.fiche.pour_demain("2026-12-25"))
+            self.assertGreater(len(appels), 0)
+        finally:
+            import importlib
+            importlib.reload(self.fiche)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

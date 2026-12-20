@@ -158,12 +158,36 @@ def parser_fiche(texte: str) -> dict | None:
     return resultat
 
 
+def candidats_urls() -> list[str]:
+    """Adresses possibles de la fiche du jour (la SNCF numérote : _v2, _v3...)."""
+    base = "https://ter-fiches-horaires.sncf.fr/publish/Affiche_TERNA_L"
+    noms = [f"{base}%2044_Bordeaux_Agen.pdf",      # avec espace (observé)
+            f"{base}44_Bordeaux_Agen.pdf"]          # sans espace (observé)
+    for v in range(2, 10):
+        noms += [f"{base}%2044_Bordeaux_Agen_v{v}.pdf",
+                 f"{base}44_Bordeaux_Agen_v{v}.pdf"]
+    return noms
+
+
 def pour_demain(demain: str) -> dict | None:
-    """Télécharge la fiche et la retourne si elle concerne bien demain."""
-    url = os.environ.get("FICHE_URL", FICHE_URL_DEFAUT)
-    parsed = parser_fiche(extraire_texte(telecharger(url)))
-    if parsed and parsed.get("circulations_le") == demain:
-        return parsed
+    """Cherche la fiche qui concerne exactement demain.
+
+    Essaie chaque adresse candidate (la fiche change de nom selon le jour et
+    les remises à jour : _v2, _v3...) et retient la première dont la date
+    « Circulations du ... » correspond bien à demain.
+    """
+    urls = [os.environ.get("FICHE_URL")] if os.environ.get("FICHE_URL") \
+        else candidats_urls()
+    for url in urls:
+        if not url:
+            continue
+        try:
+            parsed = parser_fiche(extraire_texte(telecharger(url)))
+        except Exception:
+            continue
+        if parsed and parsed.get("circulations_le") == demain:
+            parsed["url"] = url
+            return parsed
     return None
 
 
