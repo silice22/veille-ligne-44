@@ -1,9 +1,183 @@
 {
  "date": "2026-12-21",
- "genere_le": "2026-12-20T17:55:14+01:00",
+ "genere_le": "2026-12-20T18:25:01+01:00",
  "trajet": {
   "aller": "La Réole → Bordeaux Saint-Jean",
   "retour": "Bordeaux Saint-Jean → La Réole"
  },
+ "aller": [
+  {
+   "numero": "866860",
+   "depart": "05:36",
+   "arrivee": "06:41"
+  },
+  {
+   "numero": "866802",
+   "depart": "06:11",
+   "arrivee": "06:59"
+  },
+  {
+   "numero": "866804",
+   "depart": "06:49",
+   "arrivee": "07:37"
+  },
+  {
+   "numero": "866862",
+   "depart": "07:06",
+   "arrivee": "08:02"
+  },
+  {
+   "numero": "866806",
+   "depart": "07:45",
+   "arrivee": "08:31"
+  },
+  {
+   "numero": "866808",
+   "depart": "08:47",
+   "arrivee": "09:33"
+  },
+  {
+   "numero": "866810",
+   "depart": "09:46",
+   "arrivee": "10:32"
+  },
+  {
+   "numero": "866814",
+   "depart": "12:42",
+   "arrivee": "13:28"
+  },
+  {
+   "numero": "866872",
+   "depart": "13:18",
+   "arrivee": "14:30"
+  },
+  {
+   "numero": "866820",
+   "depart": "14:45",
+   "arrivee": "15:34"
+  },
+  {
+   "numero": "866824",
+   "depart": "16:28",
+   "arrivee": "17:18"
+  },
+  {
+   "numero": "866826",
+   "depart": "17:45",
+   "arrivee": "18:31"
+  },
+  {
+   "numero": "866876",
+   "depart": "18:06",
+   "arrivee": "19:11"
+  },
+  {
+   "numero": "866828",
+   "depart": "18:42",
+   "arrivee": "19:29"
+  },
+  {
+   "numero": "866830",
+   "depart": "19:51",
+   "arrivee": "20:33"
+  },
+  {
+   "numero": "454830",
+   "depart": "20:18",
+   "arrivee": "21:24"
+  }
+ ],
+ "retour": [
+  {
+   "numero": "454803",
+   "depart": "05:45",
+   "arrivee": "06:51"
+  },
+  {
+   "numero": "866801",
+   "depart": "06:18",
+   "arrivee": "07:04"
+  },
+  {
+   "numero": "866803",
+   "depart": "06:53",
+   "arrivee": "07:42"
+  },
+  {
+   "numero": "866805",
+   "depart": "07:25",
+   "arrivee": "08:10"
+  },
+  {
+   "numero": "866833",
+   "depart": "08:33",
+   "arrivee": "09:18"
+  },
+  {
+   "numero": "866809",
+   "depart": "10:19",
+   "arrivee": "11:04"
+  },
+  {
+   "numero": "866865",
+   "depart": "11:26",
+   "arrivee": "12:37"
+  },
+  {
+   "numero": "866815",
+   "depart": "13:33",
+   "arrivee": "14:18"
+  },
+  {
+   "numero": "866831",
+   "depart": "15:22",
+   "arrivee": "16:07"
+  },
+  {
+   "numero": "866819",
+   "depart": "16:33",
+   "arrivee": "17:19"
+  },
+  {
+   "numero": "866821",
+   "depart": "17:28",
+   "arrivee": "18:13"
+  },
+  {
+   "numero": "866873",
+   "depart": "18:01",
+   "arrivee": "19:02"
+  },
+  {
+   "numero": "866823",
+   "depart": "18:33",
+   "arrivee": "19:19"
+  },
+  {
+   "numero": "866875",
+   "depart": "18:57",
+   "arrivee": "19:45"
+  },
+  {
+   "numero": "866825",
+   "depart": "19:30",
+   "arrivee": "20:23"
+  },
+  {
+   "numero": "866827",
+   "depart": "20:54",
+   "arrivee": "21:39"
+  },
+  {
+   "numero": "454843",
+   "depart": "21:30",
+   "arrivee": "22:36"
+  },
+  {
+   "numero": "866829",
+   "depart": "21:39",
+   "arrivee": "22:24"
+  }
+ ],
  "annonces": []
 }
