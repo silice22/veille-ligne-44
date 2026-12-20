@@ -188,6 +188,12 @@ function heureArret(t, gare){
   return hhmm(base + (arret.retard || 0) * 60);
 }
 
+// voie (quai) prévue du train à la gare donnée, quand la SNCF la publie
+function voieArret(t, gare){
+  const arret = (t.arrets || []).find(x => idx(x.gare) === idx(gare));
+  return arret ? arret.voie : null;
+}
+
 // Aperçu de repli si la source est indisponible (page hors ligne, aperçu)
 const DEMO_TRAINS = [
   { numero: "8667201", retard_min: 6, supprime: false,
@@ -268,7 +274,7 @@ function afficherTrains(trains){
           <div class="num">n°${t.numero || t.train || "?"}</div>
           <div style="flex:1">
             <div>${a} → ${b} · départ ${heureArret(t, a)}</div>
-            <div class="pills"><span class="pill ${cls}">${lbl}</span>${t.destination ? `<span class="pill ok">→ ${t.destination}</span>` : ""}</div>
+            <div class="pills"><span class="pill ${cls}">${lbl}</span>${t.destination ? `<span class="pill ok">→ ${t.destination}</span>` : ""}${voieArret(t, a) ? `<span class="pill warn">voie ${voieArret(t, a)}</span>` : ""}</div>
           </div>
         </div>`;
       }).join("");
