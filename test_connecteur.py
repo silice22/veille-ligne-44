@@ -319,14 +319,19 @@ class TestSoire(unittest.TestCase):
             ["La Réole", "Bordeaux Saint-Jean"])
         self.assertEqual(res[0]["gravite"], "rouge")  # « sera supprimé »
         chemin = "/tmp/annonces-demain.json"
+        aller = [{"numero": "866821", "heure_depart": "06:49", "heure_arrivee": "07:38"}]
         soire.ecrire_annonces(chemin, "2026-12-21", "La Réole", "Bordeaux Saint-Jean",
-                              [], [], res)
+                              aller, [], res)
         with open(chemin, encoding="utf-8") as f:
             data = json.load(f)
         self.assertEqual(data["date"], "2026-12-21")
         self.assertEqual(len(data["annonces"]), 1)
         self.assertEqual(data["annonces"][0]["numeros"], ["865340"])
         self.assertEqual(data["annonces"][0]["gravite"], "rouge")
+        # liste des trains de demain pour l'affichage web
+        self.assertEqual(data["aller"],
+                         [{"numero": "866821", "depart": "06:49", "arrivee": "07:38"}])
+        self.assertEqual(data["retour"], [])
 
 
 class TestTravauxSIRI(unittest.TestCase):

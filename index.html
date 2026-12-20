@@ -52,6 +52,11 @@
     <div id="demain"></div>
   </div>
 
+  <div class="card" id="demainTrainsBox" hidden>
+    <h2 style="font-size:1rem;margin:0 0 8px">🗓 Vos trains de demain <span class="muted" id="demainTrainsDate" style="font-weight:400"></span></h2>
+    <div id="demainTrains"></div>
+  </div>
+
   <div class="card">
     <div class="row">
       <div style="flex:1;min-width:160px">
@@ -434,6 +439,28 @@ async function chargerAnnoncesDemain(){
     DEMAIN_FICHIER = (j && j.date === demain) ? j : null;  // périmé -> ignoré
   } catch (e) { DEMAIN_FICHIER = null; }
   afficherDemain();
+  afficherTrainsDemain();
+}
+
+// Liste officielle des circulations de demain (GTFS SNCF, publié chaque soir).
+// Un train supprimé (horaires adaptés) n'apparaît pas ici : c'est l'information.
+function afficherTrainsDemain(){
+  const box = $("demainTrainsBox");
+  if (!DEMAIN_FICHIER || (!DEMAIN_FICHIER.aller && !DEMAIN_FICHIER.retour)) {
+    box.hidden = true; return;
+  }
+  box.hidden = false;
+  $("demainTrainsDate").textContent = DEMAIN_FICHIER.date ? `(${DEMAIN_FICHIER.date})` : "";
+  const ligne = x => `<div style="margin-bottom:4px"><b>${x.depart || "?"}</b> → ${x.arrivee || "?"} <span class="muted">n° ${x.numero || "?"}</span></div>`;
+  let html = "";
+  if (DEMAIN_FICHIER.aller && DEMAIN_FICHIER.aller.length)
+    html += `<div style="font-weight:600;margin:6px 0">${(DEMAIN_FICHIER.trajet || {}).aller || "Aller"}</div>`
+          + DEMAIN_FICHIER.aller.map(ligne).join("");
+  if (DEMAIN_FICHIER.retour && DEMAIN_FICHIER.retour.length)
+    html += `<div style="font-weight:600;margin:10px 0 6px">${(DEMAIN_FICHIER.trajet || {}).retour || "Retour"}</div>`
+          + DEMAIN_FICHIER.retour.map(ligne).join("");
+  $("demainTrains").innerHTML = html +
+    `<div class="muted" style="margin-top:8px">Horaires officiels SNCF (GTFS). Un train absent de cette liste est supprimé ou reporté : consultez les horaires adaptés du TER.</div>`;
 }
 charger().then(t => { DERNIER_TRAINS = t; });
 chargerAnnoncesDemain();

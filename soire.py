@@ -198,6 +198,10 @@ def ecrire_annonces(chemin: str, date_cible: str, trajet_dep: str, trajet_arr: s
                                      ).isoformat(timespec="seconds"),
         "trajet": {"aller": f"{trajet_dep} → {trajet_arr}",
                    "retour": f"{trajet_arr} → {trajet_dep}"},
+        "aller": [{"numero": t["numero"], "depart": t["heure_depart"],
+                   "arrivee": t["heure_arrivee"]} for t in aller],
+        "retour": [{"numero": t["numero"], "depart": t["heure_depart"],
+                    "arrivee": t["heure_arrivee"]} for t in retour],
         "annonces": [
             {
                 "titre": s["titre"],
