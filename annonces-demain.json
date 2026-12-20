@@ -1,6 +1,6 @@
 {
  "date": "2026-12-21",
- "genere_le": "2026-12-20T18:48:56+01:00",
+ "genere_le": "2026-12-20T19:03:53+01:00",
  "trajet": {
   "aller": "La Réole → Bordeaux Saint-Jean",
   "retour": "Bordeaux Saint-Jean → La Réole"
@@ -4044,8 +4044,29 @@
      },
      {
       "numero": "454826",
-      "type": "train",
-      "arrets": []
+      "type": "car",
+      "arrets": [
+       [
+        "Agen",
+        "17:15"
+       ],
+       [
+        "Port-Sainte-Marie",
+        "17:41"
+       ],
+       [
+        "Aiguillon",
+        "17:56"
+       ],
+       [
+        "Tonneins",
+        "18:11"
+       ],
+       [
+        "Marmande",
+        "18:36"
+       ]
+      ]
      },
      {
       "numero": "866730",
@@ -4071,13 +4092,67 @@
      },
      {
       "numero": "454830",
-      "type": "train",
-      "arrets": []
+      "type": "car",
+      "arrets": [
+       [
+        "Agen",
+        "18:30"
+       ],
+       [
+        "Port-Sainte-Marie",
+        "18:56"
+       ],
+       [
+        "Aiguillon",
+        "19:11"
+       ],
+       [
+        "Tonneins",
+        "19:26"
+       ],
+       [
+        "Marmande",
+        "19:51"
+       ],
+       [
+        "La Réole",
+        "20:18"
+       ],
+       [
+        "Langon",
+        "20:44"
+       ],
+       [
+        "Bordeaux Saint-Jean",
+        "21:24"
+       ]
+      ]
      },
      {
       "numero": "454832",
-      "type": "train",
-      "arrets": []
+      "type": "car",
+      "arrets": [
+       [
+        "Agen",
+        "20:00"
+       ],
+       [
+        "Port-Sainte-Marie",
+        "20:26"
+       ],
+       [
+        "Aiguillon",
+        "20:41"
+       ],
+       [
+        "Tonneins",
+        "20:56"
+       ],
+       [
+        "Marmande",
+        "21:21"
+       ]
+      ]
      }
     ]
    },
@@ -4087,8 +4162,41 @@
     "circulations": [
      {
       "numero": "454803",
-      "type": "train",
-      "arrets": []
+      "type": "car",
+      "arrets": [
+       [
+        "Bordeaux Saint-Jean",
+        "05:45"
+       ],
+       [
+        "Langon",
+        "06:25"
+       ],
+       [
+        "La Réole",
+        "06:51"
+       ],
+       [
+        "Marmande",
+        "07:18"
+       ],
+       [
+        "Tonneins",
+        "07:43"
+       ],
+       [
+        "Aiguillon",
+        "07:58"
+       ],
+       [
+        "Port-Sainte-Marie",
+        "08:13"
+       ],
+       [
+        "Agen",
+        "08:39"
+       ]
+      ]
      },
      {
       "numero": "866703",
@@ -4386,8 +4494,41 @@
      },
      {
       "numero": "454843",
-      "type": "train",
-      "arrets": []
+      "type": "car",
+      "arrets": [
+       [
+        "Bordeaux Saint-Jean",
+        "21:30"
+       ],
+       [
+        "Langon",
+        "22:10"
+       ],
+       [
+        "La Réole",
+        "22:36"
+       ],
+       [
+        "Marmande",
+        "23:03"
+       ],
+       [
+        "Tonneins",
+        "23:28"
+       ],
+       [
+        "Aiguillon",
+        "23:43"
+       ],
+       [
+        "Port-Sainte-Marie",
+        "23:58"
+       ],
+       [
+        "Agen",
+        "00:24"
+       ]
+      ]
      }
     ]
    }
