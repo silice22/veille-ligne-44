@@ -273,12 +273,21 @@ async function charger(){
 }
 
 function afficherEtat(trains){
-  const suppr = trains.filter(t => t.supprime).length;
-  const retards = trains.filter(t => (t.retard_min || t.retard || 0) > 10).length;
+  const supprimes = trains.filter(t => t.supprime);
+  const retardes = trains.filter(t => !t.supprime && (t.retard_min || t.retard || 0) > 10);
   const bloc = $("etat");
-  if (suppr > 0 || retards > 0) {
+  if (supprimes.length || retardes.length) {
     bloc.style.background = "var(--bad)";
-    bloc.innerHTML = `🚨 <b>Perturbations en cours</b><br>${suppr} circulation(s) supprimée(s), ${retards} retard(s) > 10 min sur la ligne 44.`;
+    const detail = t => {
+      const retard = (t.retard_min || t.retard || 0);
+      return `<div style="margin-top:2px">n° ${t.numero || t.train || "?"}` +
+        `${t.destination ? ` → ${t.destination}` : ""}` +
+        `${retard ? ` — retard ${retard} min` : " — supprimé"}</div>`;
+    };
+    let html = `🚨 <b>Perturbations en cours</b><br>${supprimes.length} circulation(s) supprimée(s), ${retardes.length} retard(s) > 10 min sur la ligne 44.`;
+    if (supprimes.length) html += `<div style="margin-top:6px;font-weight:600">Circulations supprimées</div>` + supprimes.map(detail).join("");
+    if (retardes.length) html += `<div style="margin-top:6px;font-weight:600">Retards > 10 min</div>` + retardes.map(detail).join("");
+    bloc.innerHTML = html;
   } else if (trains.some(t => (t.retard_min || t.retard || 0) > 0)) {
     bloc.style.background = "var(--warn)";
     bloc.innerHTML = `⚠️ <b>Retards signalés</b><br>Des circulations de la ligne 44 sont retardées, aucune suppression.`;
