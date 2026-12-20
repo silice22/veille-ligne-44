@@ -194,6 +194,15 @@ function dateFr(iso){
   return iso.slice(8,10) + "-" + iso.slice(5,7) + "-" + iso.slice(0,4);
 }
 
+// Gares de la ligne 44 dans l'ordre (index du GTFS : "gare_idx" du fichier demain)
+const GARES_LIGNE = [
+  "Bordeaux Saint-Jean","Bègles","Villenave-d'Ornon","Cadaujac","Saint-Médard-d'Eyrans",
+  "Beautiran","Portets","Arbanats","Podensac","Cérons","Barsac","Preignac","Langon",
+  "Saint-Macaire","Saint-Pierre-d'Aurillac","Caudrot","Gironde-sur-Dropt","La Réole",
+  "Lamothe-Landerron","Sainte-Bazeille","Marmande","Tonneins","Aiguillon",
+  "Port-Sainte-Marie","Agen"
+];
+
 // secondes depuis minuit (heure de Paris) -> "HH:MM"
 function hhmm(s){
   if (s == null) return "?";
@@ -435,7 +444,7 @@ function afficherDemain(){
 }
 
 peupler();
-["dep","arr"].forEach(id => $(id).addEventListener("change", () => { afficherTrains(DERNIER_TRAINS); afficherDemain(); }));
+["dep","arr"].forEach(id => $(id).addEventListener("change", () => { afficherTrains(DERNIER_TRAINS); afficherDemain(); afficherTrainsDemain(); }));
 $("btnAller").onclick = () => { sens.mode = "aller";
   $("btnAller").classList.add("on"); $("btnRetour").classList.remove("on"); afficherTrains(DERNIER_TRAINS); afficherDemain(); };
 $("btnRetour").onclick = () => { sens.mode = "retour";
@@ -459,24 +468,35 @@ async function chargerAnnoncesDemain(){
 }
 
 // Liste officielle des circulations de demain (GTFS SNCF, publié chaque soir).
+// Suit le couple de gares sélectionné, dans les deux sens.
 // Un train supprimé (horaires adaptés) n'apparaît pas ici : c'est l'information.
 function afficherTrainsDemain(){
   const box = $("demainTrainsBox");
-  if (!DEMAIN_FICHIER || (!DEMAIN_FICHIER.aller && !DEMAIN_FICHIER.retour)) {
-    box.hidden = true; return;
-  }
+  const circs = (DEMAIN_FICHIER && DEMAIN_FICHIER.circulations) || [];
+  if (!circs.length) { box.hidden = true; return; }
   box.hidden = false;
   $("demainTrainsDate").textContent = DEMAIN_FICHIER.date ? `(${dateFr(DEMAIN_FICHIER.date)})` : "";
-  const ligne = x => `<div style="margin-bottom:4px"><b>${x.depart || "?"}</b> → ${x.arrivee || "?"} <span class="muted">n° ${x.numero || "?"}</span></div>`;
-  let html = "";
-  if (DEMAIN_FICHIER.aller && DEMAIN_FICHIER.aller.length)
-    html += `<div style="font-weight:600;margin:6px 0">${(DEMAIN_FICHIER.trajet || {}).aller || "Aller"}</div>`
-          + DEMAIN_FICHIER.aller.map(ligne).join("");
-  if (DEMAIN_FICHIER.retour && DEMAIN_FICHIER.retour.length)
-    html += `<div style="font-weight:600;margin:10px 0 6px">${(DEMAIN_FICHIER.trajet || {}).retour || "Retour"}</div>`
-          + DEMAIN_FICHIER.retour.map(ligne).join("");
-  $("demainTrains").innerHTML = html +
-    `<div class="muted" style="margin-top:8px">Horaires officiels SNCF (GTFS). Un train absent de cette liste est supprimé ou reporté : consultez les horaires adaptés du TER.</div>`;
+  const numeroDe = nom => GARES_LIGNE.findIndex(g => idx(g) === idx(nom));
+  const a = numeroDe($("dep").value), b = numeroDe($("arr").value);
+  if (a < 0 || b < 0) { $("demainTrains").innerHTML = ""; return; }
+  const circulationsDu = (de, vers) => circs
+    .map(c => {
+      let pd = null, pa = null, posD = -1, posA = -1;
+      (c.arrets || []).forEach((x, i) => {
+        if (x[0] === de) { pd = x[1]; posD = i; }
+        if (x[0] === vers) { pa = x[1]; posA = i; }
+      });
+      return (pd && pa && posD < posA) ? { n: c.numero, d: pd, ar: pa } : null;
+    })
+    .filter(Boolean)
+    .sort((x, y) => x.d.localeCompare(y.d));
+  const ligne = x => `<div style="margin-bottom:4px"><b>${x.d}</b> → ${x.ar} <span class="muted">n° ${x.n}</span></div>`;
+  $("demainTrains").innerHTML =
+    `<div style="font-weight:600;margin:6px 0">${$("dep").value} → ${$("arr").value}</div>`
+    + circulationsDu(a, b).map(ligne).join("")
+    + `<div style="font-weight:600;margin:10px 0 6px">${$("arr").value} → ${$("dep").value}</div>`
+    + circulationsDu(b, a).map(ligne).join("")
+    + `<div class="muted" style="margin-top:8px">Horaires officiels SNCF (GTFS). Un train absent de cette liste est supprimé ou reporté : consultez les horaires adaptés du TER.</div>`;
 }
 charger().then(t => { DERNIER_TRAINS = t; });
 chargerAnnoncesDemain();

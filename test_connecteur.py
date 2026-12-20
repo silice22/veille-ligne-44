@@ -332,6 +332,24 @@ class TestSoire(unittest.TestCase):
         self.assertEqual(data["aller"],
                          [{"numero": "866821", "depart": "06:49", "arrivee": "07:38"}])
         self.assertEqual(data["retour"], [])
+        self.assertEqual(data["circulations"], [])
+
+    def test_circulations_demain_compactes(self):
+        donnees = {
+            "calendrier": {"S1": {"2026-12-21"}},
+            "circulations": [
+                {"numero": "866821", "service_id": "S1",
+                 "arrets": [{"gare_idx": 0, "heure": "06:49"},
+                            {"gare_idx": 17, "heure": "07:38"}]},
+                {"numero": "866822", "service_id": "S2",   # pas le 21/12
+                 "arrets": [{"gare_idx": 0, "heure": "07:00"}]},
+                {"numero": "866823", "service_id": "",
+                 "arrets": [{"gare_idx": 24, "heure": "08:10"}]},
+            ],
+        }
+        circs = soire.circulations_demain(donnees, "2026-12-21")
+        self.assertEqual([c["numero"] for c in circs], ["866821", "866823"])
+        self.assertEqual(circs[0]["arrets"], [[0, "06:49"], [17, "07:38"]])
 
 
 class TestTravauxSIRI(unittest.TestCase):

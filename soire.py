@@ -184,9 +184,29 @@ def situations_pour_demain(xml: str, date_cible: str, numeros: set[str],
     return retenues
 
 
+def circulations_demain(donnees: dict, date_cible: str) -> list[dict]:
+    """Toutes les circulations de la ligne prévues ce jour-là, arrêts sur la ligne.
+
+    Format compact pour la page web : [["gare_idx", "heure"], ...] par train.
+    La page filtre selon le couple de gares choisi par l'utilisateur.
+    """
+    calendrier = donnees.get("calendrier") or {}
+    res = []
+    for circ in donnees.get("circulations", []):
+        if circ.get("service_id") and date_cible not in calendrier.get(
+                circ["service_id"], set()):
+            continue
+        res.append({
+            "numero": str(circ["numero"]),
+            "arrets": [[a["gare_idx"], a["heure"]] for a in circ["arrets"]],
+        })
+    return sorted(res, key=lambda c: (c["arrets"][0][1], c["numero"]) if c["arrets"] else ("", c["numero"]))
+
+
 def ecrire_annonces(chemin: str, date_cible: str, trajet_dep: str, trajet_arr: str,
                     aller: list[dict], retour: list[dict],
-                    situations: list[dict]) -> None:
+                    situations: list[dict],
+                    circulations: list[dict] | None = None) -> None:
     """Écrit annonces-demain.json : lu par la page web (GitHub Pages).
 
     Le fichier est commité par le workflow ; l'appli l'affiche dans le bandeau
@@ -202,6 +222,7 @@ def ecrire_annonces(chemin: str, date_cible: str, trajet_dep: str, trajet_arr: s
                    "arrivee": t["heure_arrivee"]} for t in aller],
         "retour": [{"numero": t["numero"], "depart": t["heure_depart"],
                     "arrivee": t["heure_arrivee"]} for t in retour],
+        "circulations": circulations or [],
         "annonces": [
             {
                 "titre": s["titre"],
@@ -278,8 +299,10 @@ def main() -> int:
     donnees = gtfs_mod.charger_gtfs(chemin, verbose=True)
     aller = gtfs_mod.circulations_pour_couple(donnees, dep, arr, demain)
     retour = gtfs_mod.circulations_pour_couple(donnees, arr, dep, demain)
+    circs = circulations_demain(donnees, demain)
     numeros = {str(t["numero"]) for t in aller + retour}
     print(f"[soire] demain {demain} : {len(aller)} aller, {len(retour)} retour")
+    print(f"[soire] {len(circs)} circulations de la ligne publiées pour la page web")
     print(f"[soire] numéros surveillés : {', '.join(sorted(numeros)) or 'aucun'}")
 
     # 2. situations SIRI SX pour demain
@@ -288,7 +311,7 @@ def main() -> int:
     print(f"[soire] {len(situations)} annonce(s) pour demain")
 
     # 3. publication pour l'appli (visible par tous)
-    ecrire_annonces("annonces-demain.json", demain, dep, arr, aller, retour, situations)
+    ecrire_annonces("annonces-demain.json", demain, dep, arr, aller, retour, situations, circs)
     print("--- récap ---")
     print(f"Vos trains du {demain} : {len(aller)} aller, {len(retour)} retour, "
           f"{len(situations)} annonce(s)")
