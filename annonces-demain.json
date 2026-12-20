@@ -1,6 +1,6 @@
 {
  "date": "2026-12-21",
- "genere_le": "2026-12-20T18:36:56+01:00",
+ "genere_le": "2026-12-20T18:46:30+01:00",
  "trajet": {
   "aller": "La Réole → Bordeaux Saint-Jean",
   "retour": "Bordeaux Saint-Jean → La Réole"
@@ -3762,5 +3762,636 @@
    ]
   }
  ],
+ "adapte": {
+  "circulations_le": "2026-12-21",
+  "mise_a_jour": null,
+  "sens": [
+   {
+    "provenance": "Agen",
+    "destination": "Bordeaux Saint-Jean",
+    "circulations": [
+     {
+      "numero": "866802",
+      "type": "train",
+      "arrets": [
+       [
+        "Agen",
+        "05:26"
+       ],
+       [
+        "Port-Sainte-Marie",
+        "05:38"
+       ],
+       [
+        "Aiguillon",
+        "05:44"
+       ],
+       [
+        "Tonneins",
+        "05:51"
+       ],
+       [
+        "Marmande",
+        "06:01"
+       ],
+       [
+        "La Réole",
+        "06:11"
+       ],
+       [
+        "Langon",
+        "06:22"
+       ],
+       [
+        "Cérons",
+        "06:29"
+       ],
+       [
+        "Beautiran",
+        "06:37"
+       ],
+       [
+        "Bordeaux Saint-Jean",
+        "06:59"
+       ]
+      ]
+     },
+     {
+      "numero": "866704",
+      "type": "train",
+      "arrets": [
+       [
+        "Langon",
+        "06:37"
+       ],
+       [
+        "Cérons",
+        "06:47"
+       ],
+       [
+        "Beautiran",
+        "07:02"
+       ],
+       [
+        "Bordeaux Saint-Jean",
+        "07:30"
+       ]
+      ]
+     },
+     {
+      "numero": "866804",
+      "type": "train",
+      "arrets": [
+       [
+        "Agen",
+        "06:04"
+       ],
+       [
+        "Port-Sainte-Marie",
+        "06:16"
+       ],
+       [
+        "Aiguillon",
+        "06:22"
+       ],
+       [
+        "Tonneins",
+        "06:29"
+       ],
+       [
+        "Marmande",
+        "06:39"
+       ],
+       [
+        "La Réole",
+        "06:49"
+       ],
+       [
+        "Langon",
+        "06:59"
+       ],
+       [
+        "Cérons",
+        "07:06"
+       ],
+       [
+        "Beautiran",
+        "07:15"
+       ],
+       [
+        "Bordeaux Saint-Jean",
+        "07:37"
+       ]
+      ]
+     },
+     {
+      "numero": "866714",
+      "type": "train",
+      "arrets": [
+       [
+        "Langon",
+        "09:12"
+       ],
+       [
+        "Cérons",
+        "09:22"
+       ],
+       [
+        "Beautiran",
+        "09:36"
+       ],
+       [
+        "Bordeaux Saint-Jean",
+        "10:04"
+       ]
+      ]
+     },
+     {
+      "numero": "866720",
+      "type": "train",
+      "arrets": [
+       [
+        "Langon",
+        "12:24"
+       ],
+       [
+        "Cérons",
+        "12:34"
+       ],
+       [
+        "Beautiran",
+        "12:48"
+       ],
+       [
+        "Bordeaux Saint-Jean",
+        "13:16"
+       ]
+      ]
+     },
+     {
+      "numero": "866744",
+      "type": "train",
+      "arrets": [
+       [
+        "Langon",
+        "14:25"
+       ],
+       [
+        "Cérons",
+        "14:35"
+       ],
+       [
+        "Beautiran",
+        "14:47"
+       ],
+       [
+        "Bordeaux Saint-Jean",
+        "15:17"
+       ]
+      ]
+     },
+     {
+      "numero": "866820",
+      "type": "train",
+      "arrets": [
+       [
+        "Agen",
+        "13:59"
+       ],
+       [
+        "Port-Sainte-Marie",
+        "14:11"
+       ],
+       [
+        "Aiguillon",
+        "14:17"
+       ],
+       [
+        "Tonneins",
+        "14:25"
+       ],
+       [
+        "Marmande",
+        "14:35"
+       ],
+       [
+        "La Réole",
+        "14:45"
+       ],
+       [
+        "Langon",
+        "14:56"
+       ],
+       [
+        "Cérons",
+        "15:03"
+       ],
+       [
+        "Beautiran",
+        "15:11"
+       ],
+       [
+        "Bordeaux Saint-Jean",
+        "15:34"
+       ]
+      ]
+     },
+     {
+      "numero": "866824",
+      "type": "train",
+      "arrets": [
+       [
+        "Agen",
+        "15:43"
+       ],
+       [
+        "Port-Sainte-Marie",
+        "15:55"
+       ],
+       [
+        "Aiguillon",
+        "16:01"
+       ],
+       [
+        "Tonneins",
+        "16:08"
+       ],
+       [
+        "Marmande",
+        "16:18"
+       ],
+       [
+        "La Réole",
+        "16:28"
+       ],
+       [
+        "Langon",
+        "16:39"
+       ],
+       [
+        "Cérons",
+        "16:47"
+       ],
+       [
+        "Beautiran",
+        "16:55"
+       ],
+       [
+        "Bordeaux Saint-Jean",
+        "17:18"
+       ]
+      ]
+     },
+     {
+      "numero": "454826",
+      "type": "train",
+      "arrets": []
+     },
+     {
+      "numero": "866730",
+      "type": "train",
+      "arrets": [
+       [
+        "Langon",
+        "17:24"
+       ],
+       [
+        "Cérons",
+        "17:31"
+       ],
+       [
+        "Beautiran",
+        "17:44"
+       ],
+       [
+        "Bordeaux Saint-Jean",
+        "18:13"
+       ]
+      ]
+     },
+     {
+      "numero": "454830",
+      "type": "train",
+      "arrets": []
+     },
+     {
+      "numero": "454832",
+      "type": "train",
+      "arrets": []
+     }
+    ]
+   },
+   {
+    "provenance": "Bordeaux Saint-Jean",
+    "destination": "Agen",
+    "circulations": [
+     {
+      "numero": "454803",
+      "type": "train",
+      "arrets": []
+     },
+     {
+      "numero": "866703",
+      "type": "train",
+      "arrets": [
+       [
+        "Bordeaux Saint-Jean",
+        "07:42"
+       ],
+       [
+        "Beautiran",
+        "08:10"
+       ],
+       [
+        "Cérons",
+        "08:24"
+       ],
+       [
+        "Langon",
+        "08:33"
+       ]
+      ]
+     },
+     {
+      "numero": "866809",
+      "type": "train",
+      "arrets": [
+       [
+        "Bordeaux Saint-Jean",
+        "10:19"
+       ],
+       [
+        "Beautiran",
+        "10:39"
+       ],
+       [
+        "Cérons",
+        "10:46"
+       ],
+       [
+        "Langon",
+        "10:53"
+       ],
+       [
+        "La Réole",
+        "11:04"
+       ],
+       [
+        "Marmande",
+        "11:14"
+       ],
+       [
+        "Tonneins",
+        "11:23"
+       ],
+       [
+        "Aiguillon",
+        "11:31"
+       ],
+       [
+        "Port-Sainte-Marie",
+        "11:36"
+       ],
+       [
+        "Agen",
+        "11:49"
+       ]
+      ]
+     },
+     {
+      "numero": "866713",
+      "type": "train",
+      "arrets": [
+       [
+        "Bordeaux Saint-Jean",
+        "10:54"
+       ],
+       [
+        "Beautiran",
+        "11:21"
+       ],
+       [
+        "Cérons",
+        "11:35"
+       ],
+       [
+        "Langon",
+        "11:46"
+       ]
+      ]
+     },
+     {
+      "numero": "866715",
+      "type": "train",
+      "arrets": [
+       [
+        "Bordeaux Saint-Jean",
+        "12:56"
+       ],
+       [
+        "Beautiran",
+        "13:24"
+       ],
+       [
+        "Cérons",
+        "13:36"
+       ],
+       [
+        "Langon",
+        "13:47"
+       ]
+      ]
+     },
+     {
+      "numero": "866815",
+      "type": "train",
+      "arrets": [
+       [
+        "Bordeaux Saint-Jean",
+        "13:33"
+       ],
+       [
+        "Beautiran",
+        "13:53"
+       ],
+       [
+        "Cérons",
+        "14:00"
+       ],
+       [
+        "Langon",
+        "14:08"
+       ],
+       [
+        "La Réole",
+        "14:18"
+       ],
+       [
+        "Marmande",
+        "14:28"
+       ],
+       [
+        "Tonneins",
+        "14:38"
+       ],
+       [
+        "Aiguillon",
+        "14:46"
+       ],
+       [
+        "Port-Sainte-Marie",
+        "14:52"
+       ],
+       [
+        "Agen",
+        "15:04"
+       ]
+      ]
+     },
+     {
+      "numero": "866723",
+      "type": "train",
+      "arrets": [
+       [
+        "Bordeaux Saint-Jean",
+        "15:44"
+       ],
+       [
+        "Beautiran",
+        "16:11"
+       ],
+       [
+        "Cérons",
+        "16:25"
+       ],
+       [
+        "Langon",
+        "16:37"
+       ]
+      ]
+     },
+     {
+      "numero": "866821",
+      "type": "train",
+      "arrets": [
+       [
+        "Bordeaux Saint-Jean",
+        "17:28"
+       ],
+       [
+        "Beautiran",
+        "17:48"
+       ],
+       [
+        "Cérons",
+        "17:55"
+       ],
+       [
+        "Langon",
+        "18:02"
+       ],
+       [
+        "La Réole",
+        "18:13"
+       ],
+       [
+        "Marmande",
+        "18:23"
+       ],
+       [
+        "Tonneins",
+        "18:32"
+       ],
+       [
+        "Aiguillon",
+        "18:39"
+       ],
+       [
+        "Port-Sainte-Marie",
+        "18:45"
+       ],
+       [
+        "Agen",
+        "18:57"
+       ]
+      ]
+     },
+     {
+      "numero": "866823",
+      "type": "train",
+      "arrets": [
+       [
+        "Bordeaux Saint-Jean",
+        "18:33"
+       ],
+       [
+        "Beautiran",
+        "18:53"
+       ],
+       [
+        "Cérons",
+        "19:00"
+       ],
+       [
+        "Langon",
+        "19:08"
+       ],
+       [
+        "La Réole",
+        "19:19"
+       ],
+       [
+        "Marmande",
+        "19:30"
+       ],
+       [
+        "Tonneins",
+        "19:40"
+       ],
+       [
+        "Aiguillon",
+        "19:47"
+       ],
+       [
+        "Port-Sainte-Marie",
+        "19:53"
+       ],
+       [
+        "Agen",
+        "20:04"
+       ]
+      ]
+     },
+     {
+      "numero": "866731",
+      "type": "train",
+      "arrets": [
+       [
+        "Bordeaux Saint-Jean",
+        "18:39"
+       ],
+       [
+        "Beautiran",
+        "19:07"
+       ],
+       [
+        "Cérons",
+        "19:19"
+       ],
+       [
+        "Langon",
+        "19:30"
+       ]
+      ]
+     },
+     {
+      "numero": "454843",
+      "type": "train",
+      "arrets": []
+     }
+    ]
+   }
+  ]
+ },
  "annonces": []
 }
