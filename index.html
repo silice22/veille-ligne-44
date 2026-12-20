@@ -35,6 +35,9 @@
   .dot { width:10px; height:10px; border-radius:999px; display:inline-block; margin-right:6px; }
   footer { margin-top:18px; border-top:1px solid #e2e8f0; padding-top:10px; font-size:.75rem; color:var(--muted); }
   .badge { display:inline-block; background:#e0f2fe; color:#075985; border-radius:999px; padding:2px 8px; font-size:.7rem; }
+  .pill.muted { background:#f1f5f9; color:#64748b; border-color:#cbd5e1; }
+  .train.parti { opacity:.5; }
+  .train.prochain { border-color:#059669; box-shadow:0 0 0 2px #05966922; }
 </style>
 </head>
 <body>
@@ -43,6 +46,11 @@
   <div class="sub">TER Nouvelle-Aquitaine · Bordeaux St-Jean ⇄ Agen · 25 gares · <span id="mode" class="badge">chargement…</span></div>
 
   <div id="etat" class="etat" style="background:#334155">Chargement de l'état du trafic…</div>
+
+  <div class="card" id="demainBox" hidden style="border-color:#f59e0b; background:#fffbeb">
+    <h2 style="font-size:1rem;margin:0 0 8px">📌 Annonces pour demain</h2>
+    <div id="demain"></div>
+  </div>
 
   <div class="card">
     <div class="row">
@@ -221,6 +229,24 @@ function statut(t){
   return r > 0 ? ["warn", `retardé de ${r} min`] : ["ok","à l'heure"];
 }
 
+// statut détaillé d'un train pour la gare de départ du trajet choisi
+function statutArret(t, gare){
+  const arret = (t.arrets || []).find(x => idx(x.gare) === idx(gare));
+  if (arret && arret.supprime) return ["bad","supprimé (arrêt annulé)"];
+  if (t.supprime) return ["bad","supprimé"];
+  if (arret && arret.passe) return ["muted","parti"];
+  const r = t.retard_min || t.retard || 0;
+  return r > 0 ? ["warn", `retardé de ${r} min`] : ["ok","à l'heure"];
+}
+
+// secondes de départ estimées à la gare donnée (pour le tri)
+function depSec(t, gare){
+  const arret = (t.arrets || []).find(x => idx(x.gare) === idx(gare));
+  if (!arret) return Infinity;
+  const base = arret.depart != null ? arret.depart : arret.arrive;
+  return base + (arret.retard || 0) * 60;
+}
+
 let DERNIER_RELEVE = null;
 
 async function charger(){
@@ -265,16 +291,27 @@ function afficherEtat(trains){
 function afficherTrains(trains){
   const a = sens.mode === "aller" ? $("dep").value : $("arr").value;
   const b = sens.mode === "aller" ? $("arr").value : $("dep").value;
-  const liste = trains.filter(t => dessertCouple(a, b, (t.arrets||[]).map(x => x.gare || x)));
+  const liste = trains
+    .filter(t => dessertCouple(a, b, (t.arrets||[]).map(x => x.gare || x)))
+    .slice()
+    .sort((t1, t2) => depSec(t1, a) - depSec(t2, a));
+  // le premier train non parti et non supprimé = prochain départ
+  let prochainVu = false;
   $("trains").innerHTML = liste.length === 0
     ? `<div class="card muted">Aucune circulation relevée entre ${a} et ${b} pour le moment (le flux couvre la journée en cours).</div>`
     : liste.map(t => {
-        const [cls, lbl] = statut(t);
-        return `<div class="train">
+        const [cls, lbl] = statutArret(t, a);
+        const parti = lbl === "parti";
+        const estProchain = !parti && cls !== "bad" && !prochainVu;
+        if (estProchain) prochainVu = true;
+        return `<div class="train${parti ? " parti" : ""}${estProchain ? " prochain" : ""}">
           <div class="num">n°${t.numero || t.train || "?"}</div>
           <div style="flex:1">
             <div>${a} → ${b} · départ ${heureArret(t, a)}</div>
-            <div class="pills"><span class="pill ${cls}">${lbl}</span>${t.destination ? `<span class="pill ok">→ ${t.destination}</span>` : ""}${voieArret(t, a) ? `<span class="pill warn">voie ${voieArret(t, a)}</span>` : ""}</div>
+            <div class="pills">
+              ${estProchain ? `<span class="pill ok"><b>prochain départ</b></span>` : ""}
+              <span class="pill ${cls}">${lbl}</span>${t.destination ? `<span class="pill ok">→ ${t.destination}</span>` : ""}${voieArret(t, a) ? `<span class="pill warn">voie ${voieArret(t, a)}</span>` : ""}
+            </div>
           </div>
         </div>`;
       }).join("");
@@ -311,6 +348,21 @@ async function chargerTravaux(){
                debut: pick("StartTime").slice(0,10), fin: pick("EndTime").slice(0,10) };
     }).filter(ev => ev.concerne);
     if (!evts.length) return;
+    // annonces pour demain : la SNCF publie la veille (vers 17 h) les suppressions
+    // et horaires adaptés du lendemain ; on les fait sortir clairement.
+    const demain = new Date(Date.now() + 86400000).toISOString().slice(0,10);
+    const pourDemain = evts.filter(ev =>
+      ev.debut && ev.debut <= demain && (!ev.fin || demain <= ev.fin) &&
+      /supprim|annul|gr[eè]ve|mouvement social|interruption|autocar|substitution|adapt/i.test(ev.resume + " " + ev.desc));
+    if (pourDemain.length){
+      $("demainBox").hidden = false;
+      $("demain").innerHTML = pourDemain.map(ev => `
+        <div style="margin-bottom:10px">
+          <span class="dot" style="background:${ev.gravite}"></span><b>${ev.resume || "Incident"}</b>
+          ${ev.debut ? `<div class="muted" style="margin-top:2px">Période : ${ev.debut} → ${ev.fin || "?"}</div>` : ""}
+          ${ev.desc ? `<div class="muted" style="margin-top:2px">${ev.desc.slice(0,400)}</div>` : ""}
+        </div>`).join("");
+    }
     $("travauxBox").hidden = false;
     $("travaux").innerHTML = evts.map(ev => `
       <div style="margin-bottom:12px">
