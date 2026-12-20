@@ -40,6 +40,7 @@ jobs:
           TRAJET_DEP: "La Réole"
           TRAJET_ARR: "Bordeaux Saint-Jean"
         run: |
+          python3 -m pip install --quiet pypdf
           if [ -f .cache-veille44/gtfs.zip ]; then
             echo "GTFS en cache : $(du -h .cache-veille44/gtfs.zip)"
             GTFS_ZIP=.cache-veille44/gtfs.zip python3 soire.py || python3 soire.py

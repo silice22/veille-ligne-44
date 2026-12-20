@@ -206,7 +206,8 @@ def circulations_demain(donnees: dict, date_cible: str) -> list[dict]:
 def ecrire_annonces(chemin: str, date_cible: str, trajet_dep: str, trajet_arr: str,
                     aller: list[dict], retour: list[dict],
                     situations: list[dict],
-                    circulations: list[dict] | None = None) -> None:
+                    circulations: list[dict] | None = None,
+                    adapte: dict | None = None) -> None:
     """Écrit annonces-demain.json : lu par la page web (GitHub Pages).
 
     Le fichier est commité par le workflow ; l'appli l'affiche dans le bandeau
@@ -223,6 +224,7 @@ def ecrire_annonces(chemin: str, date_cible: str, trajet_dep: str, trajet_arr: s
         "retour": [{"numero": t["numero"], "depart": t["heure_depart"],
                     "arrivee": t["heure_arrivee"]} for t in retour],
         "circulations": circulations or [],
+        "adapte": adapte,
         "annonces": [
             {
                 "titre": s["titre"],
@@ -310,8 +312,25 @@ def main() -> int:
     situations = situations_pour_demain(xml, demain, numeros, [dep, arr])
     print(f"[soire] {len(situations)} annonce(s) pour demain")
 
-    # 3. publication pour l'appli (visible par tous)
-    ecrire_annonces("annonces-demain.json", demain, dep, arr, aller, retour, situations, circs)
+    # 3. fiche SNCF des circulations adaptées du lendemain (grève, travaux)
+    adapte = None
+    try:
+        import fiche as fiche_mod
+        adapte = fiche_mod.pour_demain(demain)
+        if adapte:
+            print(f"[soire] horaires adaptés de la SNCF pour demain "
+                  f"(mise à jour du {adapte['mise_a_jour']})")
+            nb = sum(len(s["circulations"]) for s in adapte["sens"])
+            print(f"[soire] {nb} circulations adaptées (trains et autocars)")
+        else:
+            print("[soire] pas de fiche d'horaires adaptés pour demain "
+                  "(circulation normale présumée)")
+    except Exception as e:
+        print(f"[soire] fiche d'horaires adaptés indisponible : {e}")
+
+    # 4. publication pour l'appli (visible par tous)
+    ecrire_annonces("annonces-demain.json", demain, dep, arr, aller, retour,
+                    situations, circs, adapte)
     print("--- récap ---")
     print(f"Vos trains du {demain} : {len(aller)} aller, {len(retour)} retour, "
           f"{len(situations)} annonce(s)")

@@ -608,5 +608,58 @@ class TestAPI(unittest.TestCase):
             serveur.shutdown()
 
 
+class TestFicheHoraires(unittest.TestCase):
+    """Lecture de la fiche PDF SNCF des circulations adaptées (ligne 44)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import fiche
+        cls.fiche = fiche
+        with open("fixtures/fiche_l44_adaptee.txt", encoding="utf-8") as f:
+            cls.texte = f.read()
+        cls.parse = fiche.parser_fiche(cls.texte)
+
+    def test_dates_de_la_fiche(self):
+        self.assertIsNotNone(self.parse)
+        self.assertEqual(self.parse["circulations_le"], "2026-12-21")
+        self.assertEqual(self.parse["mise_a_jour"], "2026-12-19")
+        self.assertEqual(len(self.parse["sens"]), 2)
+
+    def test_deux_sens(self):
+        a, r = self.parse["sens"]
+        self.assertEqual((a["provenance"], a["destination"]),
+                         ("Agen", "Bordeaux Saint-Jean"))
+        self.assertEqual((r["provenance"], r["destination"]),
+                         ("Bordeaux Saint-Jean", "Agen"))
+        self.assertEqual(len(a["circulations"]), 12)
+        self.assertEqual(len(r["circulations"]), 11)
+
+    def test_train_866804_renommage_et_horaires(self):
+        a = self.parse["sens"][0]
+        t = next(c for c in a["circulations"] if c["numero"] == "866804")
+        self.assertEqual(t["type"], "train")
+        arrets = dict(t["arrets"])
+        self.assertEqual(arrets["Agen"], "06:04")
+        self.assertEqual(arrets["La Réole"], "06:49")
+        self.assertEqual(arrets["Bordeaux Saint-Jean"], "07:37")
+        self.assertEqual(arrets["Port-Sainte-Marie"], "06:16")  # renommage
+        # gares non desservies absentes des arrêts
+        self.assertNotIn("Bègles", arrets)
+
+    def test_autocars_reperes(self):
+        a, r = self.parse["sens"]
+        cars_a = [c for c in a["circulations"] if c["type"] == "car"]
+        self.assertEqual([c["numero"] for c in cars_a],
+                         ["454826", "454830", "454832"])
+        # le car 454832 s'arrête à Marmande, pas au-delà
+        self.assertEqual(dict(cars_a[2]["arrets"])["Marmande"], "21:21")
+        car_r = next(c for c in r["circulations"] if c["numero"] == "454803")
+        self.assertEqual(car_r["type"], "car")
+
+    def test_fiche_illisible(self):
+        self.assertIsNone(self.fiche.parser_fiche("Bla bla sans circulations"))
+        self.assertIsNone(self.fiche.parser_fiche(""))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -490,13 +490,42 @@ function afficherTrainsDemain(){
     })
     .filter(Boolean)
     .sort((x, y) => x.d.localeCompare(y.d));
-  const ligne = x => `<div style="margin-bottom:4px"><b>${x.d}</b> → ${x.ar} <span class="muted">n° ${x.n}</span></div>`;
+  const ligne = x => `<div style="margin-bottom:4px"><b>${x.d}</b> → ${x.ar} <span class="muted">n° ${x.n}</span>${x.supprime ? ` <span class="pill bad">supprimé (horaires adaptés)</span>` : ""}</div>`;
+  // fiche officielle des circulations adaptées (grève, travaux) si présente
+  const adapte = DEMAIN_FICHIER.adapte;
+  const circulant = new Set();
+  let adapteHtml = "";
+  const de = $("dep").value, vers = $("arr").value;
+  if (adapte && adapte.sens && adapte.sens.length) {
+    for (const s of adapte.sens) for (const c of (s.circulations || [])) circulant.add(c.numero);
+    const circAdaptees = (d, v) => {
+      const out = [];
+      for (const s of adapte.sens) for (const c of (s.circulations || [])) {
+        const ordre = (c.arrets || []).map(x => x[0]);
+        const heure = {}; (c.arrets || []).forEach(x => { heure[x[0]] = x[1]; });
+        const i1 = ordre.findIndex(g => idx(g) === idx(d));
+        const i2 = ordre.findIndex(g => idx(g) === idx(v));
+        if (i1 >= 0 && i2 > i1) out.push({ n: c.numero, type: c.type, d: heure[ordre[i1]], ar: heure[ordre[i2]] });
+      }
+      return out.sort((x, y) => (x.d || "").localeCompare(y.d || ""));
+    };
+    const ligneA = x => `<div style="margin-bottom:4px"><b>${x.d}</b> → ${x.ar} <span class="muted">n° ${x.n}</span>${x.type === "car" ? ` <span class="pill warn">autocar</span>` : ""}</div>`;
+    adapteHtml = `<div style="margin-top:10px;padding:8px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px">`
+      + `<div style="font-weight:600">⚠️ Horaires adaptés SNCF en vigueur demain : circulations réellement prévues</div>`
+      + `<div style="font-weight:600;margin:8px 0 4px">${de} → ${vers}</div>` + circAdaptees(de, vers).map(ligneA).join("")
+      + `<div style="font-weight:600;margin:8px 0 4px">${vers} → ${de}</div>` + circAdaptees(vers, de).map(ligneA).join("")
+      + `<div class="muted" style="margin-top:6px">Source : fiche officielle TER Nouvelle-Aquitaine, mise à jour le ${dateFr(adapte.mise_a_jour)}.</div></div>`;
+  }
+  const marque = circs => circs.map(c =>
+    adapte && adapte.sens && adapte.sens.length && !circulant.has(c.n)
+      ? Object.assign({}, c, { supprime: true }) : c);
   $("demainTrains").innerHTML =
-    `<div style="font-weight:600;margin:6px 0">${$("dep").value} → ${$("arr").value}</div>`
-    + circulationsDu(a, b).map(ligne).join("")
-    + `<div style="font-weight:600;margin:10px 0 6px">${$("arr").value} → ${$("dep").value}</div>`
-    + circulationsDu(b, a).map(ligne).join("")
-    + `<div class="muted" style="margin-top:8px">Horaires officiels SNCF (GTFS). Un train absent de cette liste est supprimé ou reporté : consultez les horaires adaptés du TER.</div>`;
+    `<div style="font-weight:600;margin:6px 0">${de} → ${vers}</div>`
+    + marque(circulationsDu(a, b)).map(ligne).join("")
+    + `<div style="font-weight:600;margin:10px 0 6px">${vers} → ${de}</div>`
+    + marque(circulationsDu(b, a)).map(ligne).join("")
+    + adapteHtml
+    + `<div class="muted" style="margin-top:8px">Liste théorique SNCF (GTFS)${adapte && adapte.sens && adapte.sens.length ? ", corrigée par la fiche d'horaires adaptés ci-dessus" : ""}. Un train absent de cette liste est supprimé ou reporté.</div>`;
 }
 charger().then(t => { DERNIER_TRAINS = t; });
 chargerAnnoncesDemain();
