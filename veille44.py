@@ -480,6 +480,20 @@ def _texte(elem, *chemins) -> str:
     return ""
 
 
+def _texte_fr(elem, tag: str) -> str:
+    """Variante FR d'un champ multilingue (Summary/Description SIRI : FR, DE, EN, IT, NL...)."""
+    candidats = [
+        e for e in elem.iter()
+        if e.tag.split("}")[-1] == tag and (e.text or "").strip()
+    ]
+    fr = [e for e in candidats if (e.get("{http://www.w3.org/XML/1998/namespace}lang", "") or "").lower().startswith("fr")]
+    sans_langue = [e for e in candidats if not e.get("{http://www.w3.org/XML/1998/namespace}lang")]
+    for groupe in (fr, sans_langue, candidats):
+        if groupe:
+            return groupe[0].text.strip()
+    return ""
+
+
 def _parse_date_siri(v: str) -> str:
     """'2027-01-16T15:00:00+01:00' -> 'sam. 16 janv., 15:00' / brut sinon."""
     try:
@@ -517,7 +531,7 @@ def parse_siri_sx(xml: str, gares_ligne: list[str] | None = None) -> tuple[list[
     for pt in racine.iter():
         if pt.tag.split("}")[-1] != "PtSituationElement":
             continue
-        titre = _texte(pt, "Summary") or "Incident signalé"
+        titre = _texte_fr(pt, "Summary") or "Incident signalé"
         periode_de = _texte(pt, "StartTime")
         periode_a = _texte(pt, "EndTime")
         periode = (
@@ -530,7 +544,7 @@ def parse_siri_sx(xml: str, gares_ligne: list[str] | None = None) -> tuple[list[
             non_reconnus += 1
             continue
         # gravité heuristique : mot-clé dans le titre/description
-        texte = (titre + " " + _texte(pt, "Description")).lower()
+        texte = (titre + " " + _texte_fr(pt, "Description")).lower()
         if any(m in texte for m in ("interruption", "supprim", "non desservie", "non desservi")):
             gravite = "rouge"
         elif any(m in texte for m in ("travaux", "retard", "substitution", "autocar")):
@@ -542,7 +556,7 @@ def parse_siri_sx(xml: str, gares_ligne: list[str] | None = None) -> tuple[list[
                 "titre": titre,
                 "periode": periode,
                 "gares": gares,
-                "substitution": _texte(pt, "Description"),
+                "substitution": _texte_fr(pt, "Description"),
                 "source": "SIRI SX Lite SNCF (open data)",
                 "gravite": gravite,
                 "releve_a": time.strftime("%d/%m/%Y %H:%M"),
@@ -1357,6 +1371,29 @@ class TestTravauxSIRI(unittest.TestCase):
         self.assertIn("sam. 16 janv.", evenements[0]["periode"])
         self.assertEqual(evenements[0]["gares"], ["Bordeaux Saint-Jean"])
         self.assertEqual(evenements[1]["gravite"], "orange")  # travaux -> orange
+
+    def test_langue_francaise_et_filtre_wagen(self):
+        """Le flux SIRI est multilingue : on doit afficher la variante FR.
+
+        Piège réel (20/12/2026) : « Wagen » (voiture en allemand) contenait
+        « agen » et faisait passer des messages hors ligne pour des messages
+        de la ligne 44, affichés en allemand.
+        """
+        xml = """<Siri xmlns="http://www.siri.org.uk/siri"><SituationExchangeDelivery>
+<Situations><PtSituationElement>
+<Summary xml:lang="DE">Wagen nicht am Bahnsteig am Bahnhof Courville</Summary>
+<Summary xml:lang="FR">Voiture non à quai en gare de Courville</Summary>
+<StartTime>2026-12-19T00:00:00Z</StartTime><EndTime>2026-12-24T00:00:00Z</EndTime>
+<Affects><StopPoints><StopPoint><Name>Langon</Name></StopPoint></StopPoints></Affects>
+</PtSituationElement></Situations></SituationExchangeDelivery></Siri>"""
+        evenements, non_reconnus = parse_siri_sx(xml)
+        self.assertEqual(non_reconnus, 0)
+        self.assertEqual(len(evenements), 1)
+        self.assertEqual(evenements[0]["titre"], "Voiture non à quai en gare de Courville")
+        # la même situation sur une gare hors ligne ne doit rien produire
+        xml_hors_ligne = xml.replace("<Name>Langon</Name>", "<Name>Courville-sur-Eure</Name>")
+        evts2, non2 = parse_siri_sx(xml_hors_ligne)
+        self.assertEqual((evts2, non2), ([], 1))
 
 
 class TestTrainNomade(unittest.TestCase):

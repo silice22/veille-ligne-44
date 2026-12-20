@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Veille Ligne 44 — Bordeaux ⇄ Agen</title>
 <style>
@@ -103,6 +104,13 @@ function idx(gare){
   const exact = GARES.findIndex(g => norm(g) === n);
   if (exact >= 0) return exact;
   return GARES.findIndex(g => n && (n.includes(norm(g)) || norm(g).includes(n)));
+}
+// une gare est citée si ses mots apparaissent entiers dans le texte
+// (évite que « Wagen » soit pris pour la gare « Agen »)
+function motEntier(gare, texte){
+  const sep = "[^a-zà-ÿœ0-9]+";
+  const mots = gare.split(" ").map(m => m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return new RegExp("(^|[^a-zà-ÿœ0-9])" + mots.join(sep) + "([^a-zà-ÿœ0-9]|$)").test(texte);
 }
 // une circulation dessert le couple si elle s'arrête à a puis à b (ordre de marche)
 function dessertCouple(a, b, arrets){
@@ -215,11 +223,19 @@ async function chargerTravaux(){
     const xml = new DOMParser().parseFromString(await rep.text(), "application/xml");
     const situations = [...xml.getElementsByTagName("*")].filter(e => e.tagName.endsWith("PtSituationElement"));
     const evts = situations.map(s => {
-      const get = tag => { const e = [...s.getElementsByTagName("*")].find(x => x.tagName.endsWith(tag)); return e ? e.textContent.trim() : ""; };
-      const gares = [...s.getElementsByTagName("*")]
-        .map(x => x.textContent.trim())
-        .filter(txt => txt && idx(txt) >= 0);
-      const resume = get("Summary"), desc = get("Description");
+      const tous = [...s.getElementsByTagName("*")];
+      // variante française du message (le flux est multilingue : FR, DE, EN, IT, NL...)
+      const pick = tag => {
+        const els = tous.filter(x => x.tagName.endsWith(tag));
+        const fr = els.find(x => /^fr/i.test(x.getAttribute("xml:lang") || x.getAttribute("lang") || ""))
+                 || els.find(x => !x.getAttribute("xml:lang") && !x.getAttribute("lang"))
+                 || els[0];
+        return fr ? fr.textContent.trim() : "";
+      };
+      // gares de la ligne 44 réellement citées (mots entiers uniquement)
+      const texteTout = tous.map(x => x.textContent).join(" ").toLowerCase();
+      const gares = GARES.filter(g => motEntier(norm(g), texteTout));
+      const resume = pick("Summary"), desc = pick("Description");
       const texte = (resume + " " + desc).toLowerCase();
       const gravite = /interruption|supprim|non desservi/.test(texte) ? "var(--bad)"
                     : /travaux|retard|substitution|autocar/.test(texte) ? "var(--warn)"

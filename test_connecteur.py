@@ -199,6 +199,29 @@ class TestTravauxSIRI(unittest.TestCase):
         self.assertEqual(evenements[0]["gares"], ["Bordeaux Saint-Jean"])
         self.assertEqual(evenements[1]["gravite"], "orange")  # travaux -> orange
 
+    def test_langue_francaise_et_filtre_wagen(self):
+        """Le flux SIRI est multilingue : on doit afficher la variante FR.
+
+        Piège réel (20/12/2026) : « Wagen » (voiture en allemand) contenait
+        « agen » et faisait passer des messages hors ligne pour des messages
+        de la ligne 44, affichés en allemand.
+        """
+        xml = """<Siri xmlns="http://www.siri.org.uk/siri"><SituationExchangeDelivery>
+<Situations><PtSituationElement>
+<Summary xml:lang="DE">Wagen nicht am Bahnsteig am Bahnhof Courville</Summary>
+<Summary xml:lang="FR">Voiture non à quai en gare de Courville</Summary>
+<StartTime>2026-12-19T00:00:00Z</StartTime><EndTime>2026-12-24T00:00:00Z</EndTime>
+<Affects><StopPoints><StopPoint><Name>Langon</Name></StopPoint></StopPoints></Affects>
+</PtSituationElement></Situations></SituationExchangeDelivery></Siri>"""
+        evenements, non_reconnus = parse_siri_sx(xml)
+        self.assertEqual(non_reconnus, 0)
+        self.assertEqual(len(evenements), 1)
+        self.assertEqual(evenements[0]["titre"], "Voiture non à quai en gare de Courville")
+        # la même situation sur une gare hors ligne ne doit rien produire
+        xml_hors_ligne = xml.replace("<Name>Langon</Name>", "<Name>Courville-sur-Eure</Name>")
+        evts2, non2 = parse_siri_sx(xml_hors_ligne)
+        self.assertEqual((evts2, non2), ([], 1))
+
 
 class TestTrainNomade(unittest.TestCase):
     @patch.object(c, "_get", faux_get)

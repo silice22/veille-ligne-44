@@ -35,6 +35,20 @@ def _texte(elem, *chemins) -> str:
     return ""
 
 
+def _texte_fr(elem, tag: str) -> str:
+    """Variante FR d'un champ multilingue (Summary/Description SIRI : FR, DE, EN, IT, NL...)."""
+    candidats = [
+        e for e in elem.iter()
+        if e.tag.split("}")[-1] == tag and (e.text or "").strip()
+    ]
+    fr = [e for e in candidats if (e.get("{http://www.w3.org/XML/1998/namespace}lang", "") or "").lower().startswith("fr")]
+    sans_langue = [e for e in candidats if not e.get("{http://www.w3.org/XML/1998/namespace}lang")]
+    for groupe in (fr, sans_langue, candidats):
+        if groupe:
+            return groupe[0].text.strip()
+    return ""
+
+
 def _parse_date_siri(v: str) -> str:
     """'2027-01-16T15:00:00+01:00' -> 'sam. 16 janv., 15:00' / brut sinon."""
     try:
@@ -72,7 +86,7 @@ def parse_siri_sx(xml: str, gares_ligne: list[str] | None = None) -> tuple[list[
     for pt in racine.iter():
         if pt.tag.split("}")[-1] != "PtSituationElement":
             continue
-        titre = _texte(pt, "Summary") or "Incident signalé"
+        titre = _texte_fr(pt, "Summary") or "Incident signalé"
         periode_de = _texte(pt, "StartTime")
         periode_a = _texte(pt, "EndTime")
         periode = (
@@ -85,7 +99,7 @@ def parse_siri_sx(xml: str, gares_ligne: list[str] | None = None) -> tuple[list[
             non_reconnus += 1
             continue
         # gravité heuristique : mot-clé dans le titre/description
-        texte = (titre + " " + _texte(pt, "Description")).lower()
+        texte = (titre + " " + _texte_fr(pt, "Description")).lower()
         if any(m in texte for m in ("interruption", "supprim", "non desservie", "non desservi")):
             gravite = "rouge"
         elif any(m in texte for m in ("travaux", "retard", "substitution", "autocar")):
@@ -97,7 +111,7 @@ def parse_siri_sx(xml: str, gares_ligne: list[str] | None = None) -> tuple[list[
                 "titre": titre,
                 "periode": periode,
                 "gares": gares,
-                "substitution": _texte(pt, "Description"),
+                "substitution": _texte_fr(pt, "Description"),
                 "source": "SIRI SX Lite SNCF (open data)",
                 "gravite": gravite,
                 "releve_a": time.strftime("%d/%m/%Y %H:%M"),
