@@ -188,6 +188,12 @@ function adapterSncfJson(data){
   return res;
 }
 
+// date "YYYY-MM-DD" -> "JJ-MM-AAAA" (affichage français)
+function dateFr(iso){
+  if (!iso || iso.length < 10) return iso || "?";
+  return iso.slice(8,10) + "-" + iso.slice(5,7) + "-" + iso.slice(0,4);
+}
+
 // secondes depuis minuit (heure de Paris) -> "HH:MM"
 function hhmm(s){
   if (s == null) return "?";
@@ -379,7 +385,7 @@ async function chargerTravaux(){
       <div style="margin-bottom:12px">
         <span class="dot" style="background:${ev.gravite}"></span><b>${ev.resume || "Incident"}</b>
         <div class="muted" style="margin-top:4px">
-          ${ev.debut ? `Période : ${ev.debut} → ${ev.fin || "?"}` : ""}
+          ${ev.debut ? `Période : ${dateFr(ev.debut)} → ${dateFr(ev.fin) || "?"}` : ""}
           ${ev.gares.length ? `<br>Gares : ${ev.gares.join(", ")}` : ""}
           ${ev.desc ? `<br>${ev.desc}` : ""}
         </div>
@@ -405,7 +411,7 @@ function afficherDemain(){
   const bloc = ev => `
     <div style="margin-bottom:10px">
       <span class="dot" style="background:${ev.gravite}"></span><b>${ev.resume || "Incident"}</b>
-      ${ev.debut ? `<div class="muted" style="margin-top:2px">Période : ${ev.debut} → ${ev.fin || "?"}</div>` : ""}
+      ${ev.debut ? `<div class="muted" style="margin-top:2px">Période : ${dateFr(ev.debut)} → ${dateFr(ev.fin) || "?"}</div>` : ""}
       ${ev.desc ? `<div class="muted" style="margin-top:2px">${ev.desc.slice(0,400)}</div>` : ""}
     </div>`;
   let html = "";
@@ -460,7 +466,7 @@ function afficherTrainsDemain(){
     box.hidden = true; return;
   }
   box.hidden = false;
-  $("demainTrainsDate").textContent = DEMAIN_FICHIER.date ? `(${DEMAIN_FICHIER.date})` : "";
+  $("demainTrainsDate").textContent = DEMAIN_FICHIER.date ? `(${dateFr(DEMAIN_FICHIER.date)})` : "";
   const ligne = x => `<div style="margin-bottom:4px"><b>${x.depart || "?"}</b> → ${x.arrivee || "?"} <span class="muted">n° ${x.numero || "?"}</span></div>`;
   let html = "";
   if (DEMAIN_FICHIER.aller && DEMAIN_FICHIER.aller.length)
