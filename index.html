@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veille Ligne 44 — Bordeaux ⇄ Agen</title>
+<style>
+  :root { --ok:#059669; --warn:#f59e0b; --bad:#dc2626; --ink:#0f172a; --muted:#64748b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background:#f1f5f9; color:var(--ink); }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.35rem; margin: 0; }
+  .sub { color: var(--muted); font-size: .9rem; margin: 2px 0 12px; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:12px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+  label { font-size:.75rem; color:var(--muted); display:block; }
+  select, input { margin-top:4px; border:1px solid #e2e8f0; border-radius:8px; padding:8px; font-size:.9rem; width:100%; }
+  .sens { display:flex; border:1px solid #e2e8f0; border-radius:8px; overflow:hidden; margin-top:10px; width:fit-content; }
+  .sens button { border:0; padding:8px 12px; font-size:.85rem; background:#fff; cursor:pointer; color:#475569; }
+  .sens button.on { background:#0f172a; color:#fff; }
+  .etat { border-radius:12px; padding:12px 14px; color:#fff; margin-bottom:12px; font-size:.95rem; }
+  .etat b { font-size:1rem; }
+  .train { background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:12px 14px;
+           display:flex; gap:12px; align-items:center; margin-bottom:8px; }
+  .num { font-weight:700; font-size:1.05rem; min-width:70px; }
+  .retard { font-size:.8rem; font-weight:600; }
+  .pills { display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:.8rem; color:var(--muted); }
+  .pill { padding:2px 8px; border-radius:999px; border:1px solid; }
+  .ok    { background:#d1fae5; color:#065f46; border-color:#a7f3d0; }
+  .warn  { background:#ffedd5; color:#9a3412; border-color:#fed7aa; }
+  .bad   { background:#fee2e2; color:#991b1b; border-color:#fecaca; }
+  .muted { color:var(--muted); font-size:.8rem; }
+  .dot { width:10px; height:10px; border-radius:999px; display:inline-block; margin-right:6px; }
+  footer { margin-top:18px; border-top:1px solid #e2e8f0; padding-top:10px; font-size:.75rem; color:var(--muted); }
+  .badge { display:inline-block; background:#e0f2fe; color:#075985; border-radius:999px; padding:2px 8px; font-size:.7rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Veille Ligne 44</h1>
+  <div class="sub">TER Nouvelle-Aquitaine · Bordeaux St-Jean ⇄ Agen · 25 gares · <span id="mode" class="badge">chargement…</span></div>
+
+  <div id="etat" class="etat" style="background:#334155">Chargement de l'état du trafic…</div>
+
+  <div class="card">
+    <div class="row">
+      <div style="flex:1;min-width:160px">
+        <label for="dep">Gare de départ</label>
+        <select id="dep"></select>
+      </div>
+      <span style="padding-bottom:10px;color:#94a3b8">⇄</span>
+      <div style="flex:1;min-width:160px">
+        <label for="arr">Gare d'arrivée</label>
+        <select id="arr"></select>
+      </div>
+    </div>
+    <div class="sens">
+      <button id="btnAller" class="on">Aller</button>
+      <button id="btnRetour">Retour</button>
+    </div>
+  </div>
+
+  <div id="trains"></div>
+
+  <div class="card" id="travauxBox" hidden>
+    <h2 style="font-size:1rem;margin:0 0 10px">🚧 Travaux &amp; infos</h2>
+    <div id="travaux"></div>
+  </div>
+
+  <footer>
+    Données temps réel : <a href="https://trainnomade.fr" rel="noopener">Train Nomade</a> (flux
+    <a href="https://ressources.data.sncf.com" rel="noopener">open data SNCF</a>, licence ODbL) ·
+    Travaux : flux SIRI SX Lite SNCF ·
+    Attribution « données SNCF / TER Nouvelle-Aquitaine » (ODbL).
+    Projet personnel, non affilié à la SNCF ni à la Région.
+    <span id="releve"></span>
+  </footer>
+</div>
+
+<script>
+"use strict";
+
+// ---------------------------------------------------------------------------
+// Gares de la ligne 44 dans l'ordre Bordeaux -> Agen
+// ---------------------------------------------------------------------------
+const GARES = ["Bordeaux Saint-Jean","Bègles","Villenave-d'Ornon","Cadaujac",
+  "Saint-Médard-d'Eyrans","Beautiran","Portets","Arbanats","Podensac","Cérons",
+  "Barsac","Preignac","Langon","Saint-Macaire","Saint-Pierre-d'Aurillac",
+  "Caudrot","Gironde-sur-Dropt","La Réole","Lamothe-Landerron","Sainte-Bazeille",
+  "Marmande","Tonneins","Aiguillon","Port-Sainte-Marie","Agen"];
+
+const ALIAS = { "bordeaux":"bordeaux saint jean", "bordeaux st jean":"bordeaux saint jean",
+  "agen":"agen", "gironde":"gironde sur dropt", "la réole":"la réole",
+  "port ste marie":"port sainte marie" };
+
+function norm(s){
+  s = (ALIAS[s.toLowerCase().trim()] || s).toLowerCase();
+  return s.replace(/[-'’]/g," ").replace(/\s+/g," ").trim();
+}
+function idx(gare){
+  const n = norm(gare).split(" (")[0];
+  const exact = GARES.findIndex(g => norm(g) === n);
+  if (exact >= 0) return exact;
+  return GARES.findIndex(g => n && (n.includes(norm(g)) || norm(g).includes(n)));
+}
+// une circulation dessert le couple si elle s'arrête à a puis à b (ordre de marche)
+function dessertCouple(a, b, arrets){
+  const ia = idx(a), ib = idx(b);
+  if (ia < 0 || ib < 0 || ia === ib) return false;
+  let pa = -1, pb = -1;
+  arrets.forEach((s, pos) => {
+    const i = idx(s);
+    if (i === ia && pa < 0) pa = pos;
+    if (i === ib && pb < 0) pb = pos;
+  });
+  return pa >= 0 && pb >= 0 && pa < pb;
+}
+
+// ---------------------------------------------------------------------------
+// Sources ouvertes, sans clé (CORS ouvert côté navigateur)
+// ---------------------------------------------------------------------------
+const API_TRAINS = "https://trainnomade.fr/api/v1/trains";
+const API_TRAVAUX = "https://proxy.transport.data.gouv.fr/resource/sncf-siri-lite-situation-exchange";
+
+// Aperçu de repli si la source est indisponible (page hors ligne, aperçu)
+const DEMO_TRAINS = [
+  { numero: "8667201", retard_min: 6, supprime: false,
+    arrets: [{gare:"Bordeaux Saint-Jean"},{gare:"Bègles"},{gare:"Beautiran"},{gare:"Langon"},{gare:"Marmande"},{gare:"Agen"}] },
+  { numero: "8667202", retard_min: 0, supprime: true,
+    arrets: [{gare:"Agen"},{gare:"Aiguillon"},{gare:"Tonneins"},{gare:"Marmande"},{gare:"Langon"},{gare:"Beautiran"},{gare:"Bordeaux Saint-Jean"}] },
+  { numero: "8667203", retard_min: 0, supprime: false,
+    arrets: [{gare:"Bordeaux Saint-Jean"},{gare:"Beautiran"},{gare:"Langon"}] },
+];
+
+const $ = id => document.getElementById(id);
+const sens = { mode: "aller" };
+
+function peupler(){
+  [$("dep"), $("arr")].forEach(sel => {
+    sel.innerHTML = GARES.map(g => `<option value="${g}">${g}</option>`).join("");
+  });
+  $("dep").value = "Langon";
+  $("arr").value = "Bordeaux Saint-Jean";
+}
+
+function statut(t){
+  if (t.supprime) return ["bad","supprimé"];
+  const r = t.retard_min || t.retard || 0;
+  return r > 0 ? ["warn", `retardé de ${r} min`] : ["ok","à l'heure"];
+}
+
+let DERNIER_RELEVE = null;
+
+async function charger(){
+  $("mode").textContent = "connexion…";
+  let trains = [];
+  try {
+    const rep = await fetch(API_TRAINS);
+    const data = await rep.json();
+    trains = (data.trains || data || []).filter(t =>
+      (t.arrets || []).some(a => idx(a.gare || a) >= 0));
+    DERNIER_RELEVE = new Date().toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"});
+    $("mode").textContent = "temps réel connecté";
+    $("mode").style.background = "#d1fae5";
+  } catch (e) {
+    trains = DEMO_TRAINS;
+    $("mode").textContent = "hors ligne · aperçu de démonstration";
+    $("mode").style.background = "#fee2e2";
+  }
+  afficherEtat(trains);
+  afficherTrains(trains);
+  chargerTravaux();
+  $("releve").textContent = DERNIER_RELEVE ? ` Dernier relevé : ${DERNIER_RELEVE}.` : "";
+  return trains;
+}
+
+function afficherEtat(trains){
+  const suppr = trains.filter(t => t.supprime).length;
+  const retards = trains.filter(t => (t.retard_min || t.retard || 0) > 10).length;
+  const bloc = $("etat");
+  if (suppr > 0 || retards > 0) {
+    bloc.style.background = "var(--bad)";
+    bloc.innerHTML = `🚨 <b>Perturbations en cours</b><br>${suppr} circulation(s) supprimée(s), ${retards} retard(s) > 10 min sur la ligne 44.`;
+  } else if (trains.some(t => (t.retard_min || t.retard || 0) > 0)) {
+    bloc.style.background = "var(--warn)";
+    bloc.innerHTML = `⚠️ <b>Retards signalés</b><br>Des circulations de la ligne 44 sont retardées, aucune suppression.`;
+  } else {
+    bloc.style.background = "var(--ok)";
+    bloc.innerHTML = `✅ <b>Trafic normal</b><br>Aucune perturbation signalée sur les circulations relevées.`;
+  }
+}
+
+function afficherTrains(trains){
+  const a = sens.mode === "aller" ? $("dep").value : $("arr").value;
+  const b = sens.mode === "aller" ? $("arr").value : $("dep").value;
+  const liste = trains.filter(t => dessertCouple(a, b, (t.arrets||[]).map(x => x.gare || x)));
+  $("trains").innerHTML = liste.length === 0
+    ? `<div class="card muted">Aucune circulation relevée entre ${a} et ${b} pour le moment (le flux couvre la journée en cours).</div>`
+    : liste.map(t => {
+        const [cls, lbl] = statut(t);
+        return `<div class="train">
+          <div class="num">n°${t.numero || t.train || "?"}</div>
+          <div style="flex:1">
+            <div>${a} → ${b}</div>
+            <div class="pills"><span class="pill ${cls}">${lbl}</span></div>
+          </div>
+        </div>`;
+      }).join("");
+}
+
+async function chargerTravaux(){
+  try {
+    const rep = await fetch(API_TRAVAUX);
+    const xml = new DOMParser().parseFromString(await rep.text(), "application/xml");
+    const situations = [...xml.getElementsByTagName("*")].filter(e => e.tagName.endsWith("PtSituationElement"));
+    const evts = situations.map(s => {
+      const get = tag => { const e = [...s.getElementsByTagName("*")].find(x => x.tagName.endsWith(tag)); return e ? e.textContent.trim() : ""; };
+      const gares = [...s.getElementsByTagName("*")]
+        .map(x => x.textContent.trim())
+        .filter(txt => txt && idx(txt) >= 0);
+      const resume = get("Summary"), desc = get("Description");
+      const texte = (resume + " " + desc).toLowerCase();
+      const gravite = /interruption|supprim|non desservi/.test(texte) ? "var(--bad)"
+                    : /travaux|retard|substitution|autocar/.test(texte) ? "var(--warn)"
+                    : "#38bdf8";
+      return { resume, desc, gares, gravite,
+               debut: get("StartTime").slice(0,10), fin: get("EndTime").slice(0,10) };
+    }).filter(ev => ev.gares.length > 0);
+    if (!evts.length) return;
+    $("travauxBox").hidden = false;
+    $("travaux").innerHTML = evts.map(ev => `
+      <div style="margin-bottom:12px">
+        <span class="dot" style="background:${ev.gravite}"></span><b>${ev.resume || "Incident"}</b>
+        <div class="muted" style="margin-top:4px">
+          ${ev.debut ? `Période : ${ev.debut} → ${ev.fin || "?"}` : ""}
+          ${ev.gares.length ? `<br>Gares : ${ev.gares.join(", ")}` : ""}
+          ${ev.desc ? `<br>${ev.desc}` : ""}
+        </div>
+      </div>`).join("");
+  } catch (e) { /* flux travaux indisponible : onglet masqué, pas d'erreur */ }
+}
+
+peupler();
+["dep","arr"].forEach(id => $(id).addEventListener("change", () => afficherTrains(DERNIER_TRAINS)));
+$("btnAller").onclick = () => { sens.mode = "aller";
+  $("btnAller").classList.add("on"); $("btnRetour").classList.remove("on"); afficherTrains(DERNIER_TRAINS); };
+$("btnRetour").onclick = () => { sens.mode = "retour";
+  $("btnRetour").classList.add("on"); $("btnAller").classList.remove("on"); afficherTrains(DERNIER_TRAINS); };
+
+let DERNIER_TRAINS = [];
+charger().then(t => { DERNIER_TRAINS = t; });
+setInterval(async () => { DERNIER_TRAINS = await charger(); }, 120000);
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# Base locale
+veille44.db
+*.db
+
+# Artefacts téléchargés
+horaires-sncf.zip
+stations.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets / configuration locale
+.env
