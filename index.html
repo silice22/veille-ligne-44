@@ -348,21 +348,8 @@ async function chargerTravaux(){
                debut: pick("StartTime").slice(0,10), fin: pick("EndTime").slice(0,10) };
     }).filter(ev => ev.concerne);
     if (!evts.length) return;
-    // annonces pour demain : la SNCF publie la veille (vers 17 h) les suppressions
-    // et horaires adaptés du lendemain ; on les fait sortir clairement.
-    const demain = new Date(Date.now() + 86400000).toISOString().slice(0,10);
-    const pourDemain = evts.filter(ev =>
-      ev.debut && ev.debut <= demain && (!ev.fin || demain <= ev.fin) &&
-      /supprim|annul|gr[eè]ve|mouvement social|interruption|autocar|substitution|adapt/i.test(ev.resume + " " + ev.desc));
-    if (pourDemain.length){
-      $("demainBox").hidden = false;
-      $("demain").innerHTML = pourDemain.map(ev => `
-        <div style="margin-bottom:10px">
-          <span class="dot" style="background:${ev.gravite}"></span><b>${ev.resume || "Incident"}</b>
-          ${ev.debut ? `<div class="muted" style="margin-top:2px">Période : ${ev.debut} → ${ev.fin || "?"}</div>` : ""}
-          ${ev.desc ? `<div class="muted" style="margin-top:2px">${ev.desc.slice(0,400)}</div>` : ""}
-        </div>`).join("");
-    }
+    DERNIER_EVTS = evts;
+    afficherDemain();
     $("travauxBox").hidden = false;
     $("travaux").innerHTML = evts.map(ev => `
       <div style="margin-bottom:12px">
@@ -376,14 +363,44 @@ async function chargerTravaux(){
   } catch (e) { /* flux travaux indisponible : onglet masqué, pas d'erreur */ }
 }
 
+// Affiche les annonces pour demain, en mettant d'abord celles qui citent
+// les gares du trajet choisi (le flux SIRI couvre toute la ligne 44).
+function afficherDemain(){
+  const a = sens.mode === "aller" ? $("dep").value : $("arr").value;
+  const b = sens.mode === "aller" ? $("arr").value : $("dep").value;
+  const demain = new Date(Date.now() + 86400000).toISOString().slice(0,10);
+  const cles = /supprim|annul|gr[eè]ve|mouvement social|interruption|autocar|substitution|adapt/i;
+  const texteEv = ev => (ev.resume + " " + ev.desc);
+  const cand = (DERNIER_EVTS || []).filter(ev =>
+    ev.debut && ev.debut <= demain && (!ev.fin || demain <= ev.fin) && cles.test(texteEv(ev)));
+  const pourTrajet = cand.filter(ev =>
+    motEntier(norm(a), texteEv(ev).toLowerCase()) ||
+    motEntier(norm(b), texteEv(ev).toLowerCase()) ||
+    /ligne\s*44/i.test(texteEv(ev)));
+  const autres = cand.filter(ev => !pourTrajet.includes(ev));
+  const bloc = ev => `
+    <div style="margin-bottom:10px">
+      <span class="dot" style="background:${ev.gravite}"></span><b>${ev.resume || "Incident"}</b>
+      ${ev.debut ? `<div class="muted" style="margin-top:2px">Période : ${ev.debut} → ${ev.fin || "?"}</div>` : ""}
+      ${ev.desc ? `<div class="muted" style="margin-top:2px">${ev.desc.slice(0,400)}</div>` : ""}
+    </div>`;
+  let html = "";
+  if (pourTrajet.length) html += `<div style="margin-bottom:6px;font-weight:600">Votre trajet (${a} ⇄ ${b})</div>` + pourTrajet.map(bloc).join("");
+  if (autres.length) html += `<div style="margin:10px 0 6px;font-weight:600" class="muted">Reste de la ligne 44</div>` + autres.map(bloc).join("");
+  if (!html) { $("demainBox").hidden = true; return; }
+  $("demainBox").hidden = false;
+  $("demain").innerHTML = html;
+}
+
 peupler();
-["dep","arr"].forEach(id => $(id).addEventListener("change", () => afficherTrains(DERNIER_TRAINS)));
+["dep","arr"].forEach(id => $(id).addEventListener("change", () => { afficherTrains(DERNIER_TRAINS); afficherDemain(); }));
 $("btnAller").onclick = () => { sens.mode = "aller";
-  $("btnAller").classList.add("on"); $("btnRetour").classList.remove("on"); afficherTrains(DERNIER_TRAINS); };
+  $("btnAller").classList.add("on"); $("btnRetour").classList.remove("on"); afficherTrains(DERNIER_TRAINS); afficherDemain(); };
 $("btnRetour").onclick = () => { sens.mode = "retour";
-  $("btnRetour").classList.add("on"); $("btnAller").classList.remove("on"); afficherTrains(DERNIER_TRAINS); };
+  $("btnRetour").classList.add("on"); $("btnAller").classList.remove("on"); afficherTrains(DERNIER_TRAINS); afficherDemain(); };
 
 let DERNIER_TRAINS = [];
+let DERNIER_EVTS = [];
 charger().then(t => { DERNIER_TRAINS = t; });
 setInterval(async () => { DERNIER_TRAINS = await charger(); }, 120000);
 </script>
