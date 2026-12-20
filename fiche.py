@@ -88,7 +88,9 @@ def _date_circulations(texte: str) -> str | None:
 
 
 def _mise_a_jour(texte: str) -> str | None:
-    m = re.search(r"Mise à\s*Jour le\s*(\d{2}/\d{2}/\d{4})", texte)
+    """« Mise à jour le 19/12/2026 », tolérant aux découpages de lignes du PDF."""
+    m = re.search(r"Mise\s+à\s*jour\s*le\s*(\d{2}/\d{2}/\d{4})", texte,
+                  re.IGNORECASE)
     if not m:
         return None
     j, m_, a = m.group(1).split("/")
@@ -122,7 +124,10 @@ def parser_fiche(texte: str) -> dict | None:
         if i >= len(lignes) or not gares_tableau:
             continue
         i += 1  # sauter « Destination »
-        # 2. circulations : numéro, type, provenance, horaires, destination
+        # 2. circulations : numéro, type (1 ou 2 lignes), provenance (gare
+        #    connue), horaires, destination. Le lecteur PDF du runner peut
+        #    découper « L44 CAR » sur deux lignes : on accumule donc tout ce
+        #    qui n'est pas une gare jusqu'à trouver la provenance.
         circulations = []
         while i < len(lignes):
             if lignes[i] == "Provenance" or lignes[i].startswith("INFO TRAFIC"):
@@ -131,7 +136,18 @@ def parser_fiche(texte: str) -> dict | None:
                 i += 1
                 continue
             numero = lignes[i]
-            type_ligne, provenance, i = lignes[i + 1], lignes[i + 2], i + 3
+            morceaux_type, i = [], i + 1
+            provenance = ""
+            while i < len(lignes) and len(morceaux_type) <= 3:
+                if gares.index_gare(lignes[i]) >= 0:
+                    provenance = lignes[i]
+                    i += 1
+                    break
+                if _HEURE.match(lignes[i]):
+                    break  # pas de provenance lisible : ligne cassée
+                morceaux_type.append(lignes[i])
+                i += 1
+            type_txt = " ".join(morceaux_type) + " " + provenance
             horaires = []
             while i < len(lignes) and (_HEURE.match(lignes[i]) or lignes[i] == "-"):
                 horaires.append(None if lignes[i] == "-" else lignes[i])
@@ -145,7 +161,7 @@ def parser_fiche(texte: str) -> dict | None:
             ]
             circulations.append({
                 "numero": numero,
-                "type": "car" if "CAR" in type_ligne.upper() else "train",
+                "type": "car" if "CAR" in type_txt.upper() else "train",
                 "arrets": arrets,
             })
         resultat["sens"].append({

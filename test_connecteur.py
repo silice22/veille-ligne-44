@@ -660,6 +660,24 @@ class TestFicheHoraires(unittest.TestCase):
         self.assertIsNone(self.fiche.parser_fiche("Bla bla sans circulations"))
         self.assertIsNone(self.fiche.parser_fiche(""))
 
+    def test_decoupages_du_vrai_pdf(self):
+        """Le runner découpe « L44 CAR » sur deux lignes et met la date
+        de mise à jour sur une seule ligne : le parser doit résister."""
+        variant = self.texte.replace("Mise à\nJour le\n19/12/2026",
+                                     "Mise à jour le 19/12/2026")
+        variant = variant.replace("454826\nL44 CAR\nAgen",
+                                  "454826\nL44\nCAR\nAgen")
+        parsed = self.fiche.parser_fiche(variant)
+        self.assertEqual(parsed["mise_a_jour"], "2026-12-19")
+        a, r = parsed["sens"]
+        cars_a = [c for c in a["circulations"] if c["type"] == "car"]
+        self.assertIn("454826", [c["numero"] for c in cars_a])
+        # l'autocar 454830 garde bien ses arrêts La Réole -> Bordeaux
+        c = next(c for c in a["circulations"] if c["numero"] == "454830")
+        arrets = dict(c["arrets"])
+        self.assertEqual(arrets["La Réole"], "20:18")
+        self.assertEqual(arrets["Bordeaux Saint-Jean"], "21:24")
+
     def test_candidats_urls(self):
         urls = self.fiche.candidats_urls()
         self.assertGreaterEqual(len(urls), 18)
