@@ -174,7 +174,8 @@ function adapterSncfJson(data){
         voie: a.v || null, passe: a.p === 1, supprime: a.x === 1
       });
     }
-    if (!arrets.length) continue;                 // train hors ligne 44
+    if (arrets.length < 2) continue;   // un seul arrêt (ex. TGV via Bordeaux) :
+                                      // train de passage, pas un train de la ligne 44
     res.push({
       numero,
       retard_min: Math.round((t.r || 0) / 60),
@@ -285,8 +286,16 @@ function afficherEtat(trains){
     bloc.style.background = "var(--bad)";
     const detail = t => {
       const retard = (t.retard_min || t.retard || 0);
-      return `<div style="margin-top:2px">n° ${t.numero || t.train || "?"}` +
-        `${t.destination ? ` → ${t.destination}` : ""}` +
+      // portion sur la ligne 44 : première et dernière gare desservies
+      const arrets = t.arrets || [];
+      const premier = arrets[0], dernier = arrets[arrets.length - 1];
+      const heure = (a, champ) => (a && (a.depart != null || a.arrive != null))
+        ? hhmm((a[champ] != null ? a[champ] : (a.arrive != null ? a.arrive : a.depart)) + (a.retard || 0) * 60)
+        : "?";
+      const troncon = premier && dernier
+        ? ` — ${heure(premier, "depart")} ${premier.gare} → ${heure(dernier, "arrive")} ${dernier.gare}`
+        : (t.destination ? ` — → ${t.destination}` : "");
+      return `<div style="margin-top:2px">n° ${t.numero || t.train || "?"}${troncon}` +
         `${retard ? ` — retard ${retard} min` : " — supprimé"}</div>`;
     };
     let html = `🚨 <b>Perturbations en cours</b><br>${supprimes.length} circulation(s) supprimée(s), ${retardes.length} retard(s) > 10 min sur la ligne 44.`;
