@@ -47,17 +47,8 @@
 
   <div id="etat" class="etat" style="background:#334155">Chargement de l'état du trafic…</div>
 
-  <div class="card" id="demainBox" hidden style="border-color:#f59e0b; background:#fffbeb">
-    <h2 style="font-size:1rem;margin:0 0 8px">📌 Annonces pour demain</h2>
-    <div id="demain"></div>
-  </div>
-
-  <div class="card" id="demainTrainsBox" hidden>
-    <h2 style="font-size:1rem;margin:0 0 8px">🗓 Vos trains de demain <span class="muted" id="demainTrainsDate" style="font-weight:400"></span></h2>
-    <div id="demainTrains"></div>
-  </div>
-
   <div class="card">
+    <h2 style="font-size:1rem;margin:0 0 8px">🕒 Prochains départs</h2>
     <div class="row">
       <div style="flex:1;min-width:160px">
         <label for="dep">Gare de départ</label>
@@ -78,8 +69,20 @@
   <div id="trains"></div>
 
   <div class="card" id="travauxBox" hidden>
-    <h2 style="font-size:1rem;margin:0 0 10px">🚧 Travaux &amp; infos</h2>
+    <h2 style="font-size:1rem;margin:0 0 10px">🚧 Travaux &amp; infos du jour</h2>
     <div id="travaux"></div>
+  </div>
+
+  <h2 style="font-size:1.05rem;margin:18px 0 0;color:#475569">Et demain ?</h2>
+
+  <div class="card" id="demainBox" hidden style="border-color:#f59e0b; background:#fffbeb">
+    <h2 style="font-size:1rem;margin:0 0 8px">📌 Annonces pour demain</h2>
+    <div id="demain"></div>
+  </div>
+
+  <div class="card" id="demainTrainsBox" hidden>
+    <h2 style="font-size:1rem;margin:0 0 8px">🗓 Vos trains de demain <span class="muted" id="demainTrainsDate" style="font-weight:400"></span></h2>
+    <div id="demainTrains"></div>
   </div>
 
   <footer>
