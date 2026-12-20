@@ -163,6 +163,7 @@ function adapterSncfJson(data){
   const res = [];
   for (const numero of Object.keys(brut)){
     const t = brut[numero];
+    if (t.p && t.p !== "regionalRail") continue;   // TGV, Intercités : hors ligne 44
     const arrets = [];
     for (const a of (t.ar || [])){
       const gare = UIC[String(a.s)];
