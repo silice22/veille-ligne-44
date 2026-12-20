@@ -128,8 +128,65 @@ function dessertCouple(a, b, arrets){
 // ---------------------------------------------------------------------------
 // Sources ouvertes, sans clé (CORS ouvert côté navigateur)
 // ---------------------------------------------------------------------------
-const API_TRAINS = "https://trainnomade.fr/api/v1/trains";
+const API_TRAINS = "https://api.trainnomade.fr/sncf.json";
 const API_TRAVAUX = "https://proxy.transport.data.gouv.fr/resource/sncf-siri-lite-situation-exchange";
+
+// Codes UIC des 25 gares de la ligne 44 (source : Train Nomade, desserte-gares.csv)
+const UIC = {
+  "87581009":"Bordeaux Saint-Jean","87581801":"Bègles","87581835":"Villenave-d'Ornon",
+  "87582684":"Cadaujac","87582692":"Saint-Médard-d'Eyrans","87582700":"Beautiran",
+  "87582718":"Portets","87582726":"Arbanats","87582734":"Podensac","87582742":"Cérons",
+  "87582759":"Barsac","87582767":"Preignac","87582775":"Langon","87582825":"Saint-Macaire",
+  "87582833":"Saint-Pierre-d'Aurillac","87582841":"Caudrot","87582858":"Gironde-sur-Dropt",
+  "87582866":"La Réole","87582882":"Lamothe-Landerron","87586479":"Sainte-Bazeille",
+  "87586545":"Marmande","87586651":"Tonneins","87586693":"Aiguillon",
+  "87586107":"Port-Sainte-Marie","87586008":"Agen"
+};
+
+// Convertit le livrable sncf.json (trains par numéro, arrêts par code UIC,
+// retards en secondes) vers le format interne de la page.
+function adapterSncfJson(data){
+  const brut = (data && data.trains) || {};
+  const res = [];
+  for (const numero of Object.keys(brut)){
+    const t = brut[numero];
+    const arrets = [];
+    for (const a of (t.ar || [])){
+      const gare = UIC[String(a.s)];
+      if (!gare) continue;                       // arrêt hors ligne 44
+      arrets.push({
+        gare,
+        arrive: a.a, depart: a.d,
+        retard: Math.max(a.ra || 0, a.rd || 0) / 60,
+        voie: a.v || null, passe: a.p === 1, supprime: a.x === 1
+      });
+    }
+    if (!arrets.length) continue;                 // train hors ligne 44
+    res.push({
+      numero,
+      retard_min: Math.round((t.r || 0) / 60),
+      supprime: t.an === 1,
+      destination: t.dn || null,
+      arrets
+    });
+  }
+  return res;
+}
+
+// secondes depuis minuit (heure de Paris) -> "HH:MM"
+function hhmm(s){
+  if (s == null) return "?";
+  const m = ((Math.round(s) % 86400) + 86400) % 86400;
+  return String(Math.floor(m / 3600)).padStart(2,"0") + ":" + String(Math.floor((m % 3600) / 60)).padStart(2,"0");
+}
+
+// heure estimée du passage du train à la gare donnée
+function heureArret(t, gare){
+  const arret = (t.arrets || []).find(x => idx(x.gare) === idx(gare));
+  if (!arret) return "?";
+  const base = arret.depart != null ? arret.depart : arret.arrive;
+  return hhmm(base + (arret.retard || 0) * 60);
+}
 
 // Aperçu de repli si la source est indisponible (page hors ligne, aperçu)
 const DEMO_TRAINS = [
@@ -166,9 +223,9 @@ async function charger(){
   try {
     const rep = await fetch(API_TRAINS);
     const data = await rep.json();
-    trains = (data.trains || data || []).filter(t =>
-      (t.arrets || []).some(a => idx(a.gare || a) >= 0));
-    DERNIER_RELEVE = new Date().toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"});
+    trains = adapterSncfJson(data);
+    DERNIER_RELEVE = (data.collecte_le || "").slice(11,16) ||
+      new Date().toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"});
     $("mode").textContent = "temps réel connecté";
     $("mode").style.background = "#d1fae5";
   } catch (e) {
@@ -210,8 +267,8 @@ function afficherTrains(trains){
         return `<div class="train">
           <div class="num">n°${t.numero || t.train || "?"}</div>
           <div style="flex:1">
-            <div>${a} → ${b}</div>
-            <div class="pills"><span class="pill ${cls}">${lbl}</span></div>
+            <div>${a} → ${b} · départ ${heureArret(t, a)}</div>
+            <div class="pills"><span class="pill ${cls}">${lbl}</span>${t.destination ? `<span class="pill ok">→ ${t.destination}</span>` : ""}</div>
           </div>
         </div>`;
       }).join("");
@@ -241,7 +298,7 @@ async function chargerTravaux(){
                     : /travaux|retard|substitution|autocar/.test(texte) ? "var(--warn)"
                     : "#38bdf8";
       return { resume, desc, gares, gravite,
-               debut: get("StartTime").slice(0,10), fin: get("EndTime").slice(0,10) };
+               debut: pick("StartTime").slice(0,10), fin: pick("EndTime").slice(0,10) };
     }).filter(ev => ev.gares.length > 0);
     if (!evts.length) return;
     $("travauxBox").hidden = false;

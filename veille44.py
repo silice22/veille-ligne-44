@@ -247,7 +247,22 @@ import urllib.request
 from dataclasses import dataclass, field
 
 SNCF_API_BASE = "https://api.sncf.com/v1/coverage/sncf"
-TRAINNOMADE_API = "https://trainnomade.fr/api/v1/trains"  # GET, sans clé
+TRAINNOMADE_API = "https://api.trainnomade.fr/sncf.json"  # GET, sans clé, CORS ouvert
+
+# Codes UIC des 25 gares de la ligne 44 (Train Nomade, desserte-gares.csv)
+UIC_LIGNE_44 = {
+    "87581009": "Bordeaux Saint-Jean", "87581801": "Bègles",
+    "87581835": "Villenave-d'Ornon", "87582684": "Cadaujac",
+    "87582692": "Saint-Médard-d'Eyrans", "87582700": "Beautiran",
+    "87582718": "Portets", "87582726": "Arbanats", "87582734": "Podensac",
+    "87582742": "Cérons", "87582759": "Barsac", "87582767": "Preignac",
+    "87582775": "Langon", "87582825": "Saint-Macaire",
+    "87582833": "Saint-Pierre-d'Aurillac", "87582841": "Caudrot",
+    "87582858": "Gironde-sur-Dropt", "87582866": "La Réole",
+    "87582882": "Lamothe-Landerron", "87586479": "Sainte-Bazeille",
+    "87586545": "Marmande", "87586651": "Tonneins", "87586693": "Aiguillon",
+    "87586107": "Port-Sainte-Marie", "87586008": "Agen",
+}
 
 
 # --------------------------------------------------------------------------
@@ -404,19 +419,27 @@ class ConnecteurTrainNomade:
             hit = _get(TRAINNOMADE_API)
             self.cache.set("jour", hit)
         releves = []
-        for t in hit.get("trains", hit if isinstance(hit, list) else []):
-            arrets = [a.get("gare", "") for a in t.get("arrets", [])]
-            if any(g in gares_ligne for g in arrets):
-                releves.append(
-                    {
-                        "train": t.get("numero", t.get("train", "?")),
-                        "arrets": arrets,
-                        "retard_min": t.get("retard"),
-                        "supprime": t.get("supprime", False),
-                        "source": "Train Nomade",
-                        "releve_a": time.strftime("%H:%M"),
-                    }
-                )
+        trains = hit.get("trains") if isinstance(hit, dict) else None
+        if not isinstance(trains, dict):
+            return releves  # format inattendu (ancienne adresse ou API changée)
+        for numero, t in trains.items():
+            arrets = [
+                UIC_LIGNE_44[str(a["s"])]
+                for a in t.get("ar", [])
+                if str(a.get("s", "")) in UIC_LIGNE_44
+            ]
+            if not arrets:
+                continue  # circulation hors ligne 44
+            releves.append(
+                {
+                    "train": numero,
+                    "arrets": arrets,
+                    "retard_min": round((t.get("r") or 0) / 60),
+                    "supprime": t.get("an") == 1,
+                    "source": "Train Nomade",
+                    "releve_a": time.strftime("%H:%M"),
+                }
+            )
         return releves
 
 
@@ -1198,39 +1221,34 @@ from unittest.mock import patch
 
 def faux_get(url, token=None, timeout=15):
     if "trainnomade" in url:
+        # livrable sncf.json réel : trains par numéro, arrêts par code UIC,
+        # retard r en secondes, an=1 si supprimé (doc trainnomade.fr/api)
         return {
-            "trains": [
-                {
-                    "numero": "8667201",
-                    "retard": 6,
-                    "supprime": False,
-                    "arrets": [
-                        {"gare": "Bordeaux Saint-Jean"},
-                        {"gare": "Bègles"},
-                        {"gare": "Beautiran"},
-                        {"gare": "Langon"},
-                        {"gare": "Marmande"},
-                        {"gare": "Agen"},
-                    ],
-                },
-                {
-                    "numero": "8667202",
-                    "retard": 0,
-                    "supprime": True,
-                    "arrets": [
-                        {"gare": "Marmande"},
-                        {"gare": "Tonneins"},
-                        {"gare": "Aiguillon"},
-                        {"gare": "Agen"},
-                    ],
-                },
-                {
-                    "numero": "8667203",
-                    "retard": 0,
-                    "supprime": False,
-                    "arrets": [{"gare": "Paris Montparnasse"}, {"gare": "Bordeaux Saint-Jean"}],
-                },
-            ]
+            "collecte_le": "2026-12-20T16:08:37+01:00",
+            "trains": {
+                "8667201": {"p": "regionalRail", "r": 360, "ar": [
+                    {"s": "87581009", "d": 25200},
+                    {"s": "87581801", "d": 25380},
+                    {"s": "87582700", "d": 25800},
+                    {"s": "87582775", "a": 26100, "d": 26160},
+                    {"s": "87586545", "a": 27600, "d": 27660},
+                    {"s": "87586008", "a": 28800},
+                ]},
+                "8667202": {"p": "regionalRail", "an": 1, "ar": [
+                    {"s": "87586545", "d": 30000},
+                    {"s": "87586651", "a": 30600},
+                    {"s": "87586693", "a": 30900},
+                    {"s": "87586008", "a": 31300},
+                ]},
+                "8667203": {"p": "regionalRail", "ar": [
+                    {"s": "87113001", "d": 45960},
+                    {"s": "87581009", "a": 52800},
+                ]},
+                "8711": {"p": "highSpeedRail", "r": 1500, "ar": [
+                    {"s": "87113001", "d": 45960, "rd": 1200},
+                    {"s": "87212027", "a": 52800, "ra": 1500},
+                ]},
+            }
         }
     if "departures" in url:
         return {

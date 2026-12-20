@@ -25,39 +25,34 @@ from travaux import parse_siri_sx
 
 def faux_get(url, token=None, timeout=15):
     if "trainnomade" in url:
+        # livrable sncf.json réel : trains par numéro, arrêts par code UIC,
+        # retard r en secondes, an=1 si supprimé (doc trainnomade.fr/api)
         return {
-            "trains": [
-                {
-                    "numero": "8667201",
-                    "retard": 6,
-                    "supprime": False,
-                    "arrets": [
-                        {"gare": "Bordeaux Saint-Jean"},
-                        {"gare": "Bègles"},
-                        {"gare": "Beautiran"},
-                        {"gare": "Langon"},
-                        {"gare": "Marmande"},
-                        {"gare": "Agen"},
-                    ],
-                },
-                {
-                    "numero": "8667202",
-                    "retard": 0,
-                    "supprime": True,
-                    "arrets": [
-                        {"gare": "Marmande"},
-                        {"gare": "Tonneins"},
-                        {"gare": "Aiguillon"},
-                        {"gare": "Agen"},
-                    ],
-                },
-                {
-                    "numero": "8667203",
-                    "retard": 0,
-                    "supprime": False,
-                    "arrets": [{"gare": "Paris Montparnasse"}, {"gare": "Bordeaux Saint-Jean"}],
-                },
-            ]
+            "collecte_le": "2026-12-20T16:08:37+01:00",
+            "trains": {
+                "8667201": {"p": "regionalRail", "r": 360, "ar": [
+                    {"s": "87581009", "d": 25200},
+                    {"s": "87581801", "d": 25380},
+                    {"s": "87582700", "d": 25800},
+                    {"s": "87582775", "a": 26100, "d": 26160},
+                    {"s": "87586545", "a": 27600, "d": 27660},
+                    {"s": "87586008", "a": 28800},
+                ]},
+                "8667202": {"p": "regionalRail", "an": 1, "ar": [
+                    {"s": "87586545", "d": 30000},
+                    {"s": "87586651", "a": 30600},
+                    {"s": "87586693", "a": 30900},
+                    {"s": "87586008", "a": 31300},
+                ]},
+                "8667203": {"p": "regionalRail", "ar": [
+                    {"s": "87113001", "d": 45960},
+                    {"s": "87581009", "a": 52800},
+                ]},
+                "8711": {"p": "highSpeedRail", "r": 1500, "ar": [
+                    {"s": "87113001", "d": 45960, "rd": 1200},
+                    {"s": "87212027", "a": 52800, "ra": 1500},
+                ]},
+            }
         }
     if "departures" in url:
         return {
