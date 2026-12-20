@@ -301,11 +301,15 @@ async function chargerTravaux(){
       const resume = pick("Summary"), desc = pick("Description");
       const texte = (resume + " " + desc).toLowerCase();
       const gravite = /interruption|supprim|non desservi/.test(texte) ? "var(--bad)"
-                    : /travaux|retard|substitution|autocar/.test(texte) ? "var(--warn)"
+                    : /travaux|retard|substitution|autocar|gr[eè]ve|mouvement social/.test(texte) ? "var(--warn)"
                     : "#38bdf8";
-      return { resume, desc, gares, gravite,
+      // concerne la ligne 44 : gare citée, ou désignation de la ligne
+      // (une annonce de grève peut dire « ligne Bordeaux-Agen » sans citer de gare)
+      const concerne = gares.length > 0 ||
+        /ligne\s*44|bordeaux[^a-zà-ÿœ0-9]*(agen|libourne)|agen[^a-zà-ÿœ0-9]*bordeaux/i.test(texteTout);
+      return { resume, desc, gares, gravite, concerne,
                debut: pick("StartTime").slice(0,10), fin: pick("EndTime").slice(0,10) };
-    }).filter(ev => ev.gares.length > 0);
+    }).filter(ev => ev.concerne);
     if (!evts.length) return;
     $("travauxBox").hidden = false;
     $("travaux").innerHTML = evts.map(ev => `

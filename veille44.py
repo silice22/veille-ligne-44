@@ -483,6 +483,7 @@ détecter une évolution du schéma (cf. cahier des charges §8).
 """
 
 
+import re
 import time
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -563,14 +564,20 @@ def parse_siri_sx(xml: str, gares_ligne: list[str] | None = None) -> tuple[list[
             else "période non précisée"
         )
         gares = _gares_concernees(pt)
-        if not gares:
+        texte_complet = " ".join((e.text or "") for e in pt.iter()).lower()
+        concerne_ligne = bool(gares) or bool(
+            re.search(r"ligne\s*44|bordeaux[^a-zà-ÿœ0-9]*(agen|libourne)|agen[^a-zà-ÿœ0-9]*bordeaux",
+                      texte_complet)
+        )
+        if not concerne_ligne:
             non_reconnus += 1
             continue
         # gravité heuristique : mot-clé dans le titre/description
         texte = (titre + " " + _texte_fr(pt, "Description")).lower()
         if any(m in texte for m in ("interruption", "supprim", "non desservie", "non desservi")):
             gravite = "rouge"
-        elif any(m in texte for m in ("travaux", "retard", "substitution", "autocar")):
+        elif any(m in texte for m in ("travaux", "retard", "substitution", "autocar",
+                                       "grève", "mouvement social")):
             gravite = "orange"
         else:
             gravite = "info"
@@ -1411,6 +1418,22 @@ class TestTravauxSIRI(unittest.TestCase):
         # la même situation sur une gare hors ligne ne doit rien produire
         xml_hors_ligne = xml.replace("<Name>Langon</Name>", "<Name>Courville-sur-Eure</Name>")
         evts2, non2 = parse_siri_sx(xml_hors_ligne)
+        self.assertEqual((evts2, non2), ([], 1))
+
+    def test_greve_ligne_sans_gare_citee(self):
+        """Annonce de grève : « ligne Bordeaux-Agen » sans nommer de gare doit passer,
+        une grève sur une autre ligne doit être écartée."""
+        xml = """<Siri xmlns="http://www.siri.org.uk/siri"><SituationExchangeDelivery>
+<Situations><PtSituationElement>
+<Summary xml:lang="FR">En raison d'un mouvement social, la circulation des trains sur la ligne Bordeaux-Agen est fortement perturbée le 22/12/2026.</Summary>
+<StartTime>2026-12-22T00:00:00Z</StartTime><EndTime>2026-12-22T23:59:00Z</EndTime>
+<Affects><StopPoints><StopPoint><Name>Toulouse Matabiau</Name></StopPoint></StopPoints></Affects>
+</PtSituationElement></Situations></SituationExchangeDelivery></Siri>"""
+        evts, non = parse_siri_sx(xml)
+        self.assertEqual((len(evts), non), (1, 0))
+        self.assertIn("mouvement social", evts[0]["titre"])
+        self.assertEqual(evts[0]["gravite"], "orange")
+        evts2, non2 = parse_siri_sx(xml.replace("Bordeaux-Agen", "Lyon-Grenoble"))
         self.assertEqual((evts2, non2), ([], 1))
 
 

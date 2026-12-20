@@ -13,6 +13,7 @@ détecter une évolution du schéma (cf. cahier des charges §8).
 
 from __future__ import annotations
 
+import re
 import time
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -95,14 +96,20 @@ def parse_siri_sx(xml: str, gares_ligne: list[str] | None = None) -> tuple[list[
             else "période non précisée"
         )
         gares = _gares_concernees(pt)
-        if not gares:
+        texte_complet = " ".join((e.text or "") for e in pt.iter()).lower()
+        concerne_ligne = bool(gares) or bool(
+            re.search(r"ligne\s*44|bordeaux[^a-zà-ÿœ0-9]*(agen|libourne)|agen[^a-zà-ÿœ0-9]*bordeaux",
+                      texte_complet)
+        )
+        if not concerne_ligne:
             non_reconnus += 1
             continue
         # gravité heuristique : mot-clé dans le titre/description
         texte = (titre + " " + _texte_fr(pt, "Description")).lower()
         if any(m in texte for m in ("interruption", "supprim", "non desservie", "non desservi")):
             gravite = "rouge"
-        elif any(m in texte for m in ("travaux", "retard", "substitution", "autocar")):
+        elif any(m in texte for m in ("travaux", "retard", "substitution", "autocar",
+                                       "grève", "mouvement social")):
             gravite = "orange"
         else:
             gravite = "info"
