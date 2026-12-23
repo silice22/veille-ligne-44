@@ -1,6 +1,6 @@
 {
- "date": "2026-12-23",
- "genere_le": "2026-12-22T17:42:22+01:00",
+ "date": "2026-12-24",
+ "genere_le": "2026-12-23T17:42:27+01:00",
  "trajet": {
   "aller": "La Réole → Bordeaux Saint-Jean",
   "retour": "Bordeaux Saint-Jean → La Réole"
@@ -80,6 +80,11 @@
    "numero": "866830",
    "depart": "19:51",
    "arrivee": "20:33"
+  },
+  {
+   "numero": "866832",
+   "depart": "21:25",
+   "arrivee": "22:10"
   }
  ],
  "retour": [
@@ -1738,6 +1743,19 @@
    ]
   },
   {
+   "numero": "421C",
+   "arrets": [
+    [
+     0,
+     "12:53"
+    ],
+    [
+     24,
+     "14:08"
+    ]
+   ]
+  },
+  {
    "numero": "866715",
    "arrets": [
     [
@@ -1885,19 +1903,6 @@
     [
      20,
      "13:43"
-    ]
-   ]
-  },
-  {
-   "numero": "421C",
-   "arrets": [
-    [
-     0,
-     "13:20"
-    ],
-    [
-     24,
-     "14:35"
     ]
    ]
   },
@@ -2606,6 +2611,19 @@
    ]
   },
   {
+   "numero": "421C",
+   "arrets": [
+    [
+     24,
+     "17:24"
+    ],
+    [
+     0,
+     "18:46"
+    ]
+   ]
+  },
+  {
    "numero": "866730",
    "arrets": [
     [
@@ -2917,19 +2935,6 @@
    ]
   },
   {
-   "numero": "421C",
-   "arrets": [
-    [
-     24,
-     "18:28"
-    ],
-    [
-     0,
-     "19:49"
-    ]
-   ]
-  },
-  {
    "numero": "866823",
    "arrets": [
     [
@@ -3115,19 +3120,6 @@
    ]
   },
   {
-   "numero": "12267",
-   "arrets": [
-    [
-     0,
-     "19:21"
-    ],
-    [
-     24,
-     "20:35"
-    ]
-   ]
-  },
-  {
    "numero": "421C",
    "arrets": [
     [
@@ -3309,19 +3301,6 @@
    ]
   },
   {
-   "numero": "421C",
-   "arrets": [
-    [
-     0,
-     "20:24"
-    ],
-    [
-     24,
-     "21:39"
-    ]
-   ]
-  },
-  {
    "numero": "866735",
    "arrets": [
     [
@@ -3420,27 +3399,47 @@
    ]
   },
   {
-   "numero": "866888",
+   "numero": "866832",
    "arrets": [
     [
      24,
-     "20:41"
+     "20:40"
     ],
     [
      23,
-     "20:53"
+     "20:52"
     ],
     [
      22,
-     "20:59"
+     "20:58"
     ],
     [
      21,
-     "21:06"
+     "21:05"
     ],
     [
      20,
-     "21:16"
+     "21:15"
+    ],
+    [
+     17,
+     "21:25"
+    ],
+    [
+     12,
+     "21:35"
+    ],
+    [
+     9,
+     "21:42"
+    ],
+    [
+     5,
+     "21:50"
+    ],
+    [
+     0,
+     "22:10"
     ]
    ]
   },
@@ -3548,6 +3547,55 @@
    ]
   },
   {
+   "numero": "866737",
+   "arrets": [
+    [
+     0,
+     "21:53"
+    ],
+    [
+     1,
+     "21:57"
+    ],
+    [
+     2,
+     "22:01"
+    ],
+    [
+     3,
+     "22:07"
+    ],
+    [
+     4,
+     "22:17"
+    ],
+    [
+     5,
+     "22:21"
+    ],
+    [
+     6,
+     "22:24"
+    ],
+    [
+     7,
+     "22:28"
+    ],
+    [
+     8,
+     "22:32"
+    ],
+    [
+     9,
+     "22:35"
+    ],
+    [
+     12,
+     "22:44"
+    ]
+   ]
+  },
+  {
    "numero": "180A",
    "arrets": [
     [
@@ -3562,5 +3610,60 @@
   }
  ],
  "adapte": null,
- "annonces": []
+ "annonces": [
+  {
+   "titre": "Incident lors de la préparation du train : Votre TER du 24/12 sera supprimé.",
+   "description": "Incident lors de la préparation du train : Votre TER du 24/12 sera supprimé.\n\nDes solutions plus adaptées à votre voyage peuvent être disponibles. Pour cela, rendez-vous sur votre site TER Nouvelle-Aquitaine, sur SNCF Connect ou toute autre application de mobilité.",
+   "periode": "mer. 23 déc., 13:38 → jeu. 24 déc., 00:53",
+   "numeros": [
+    "866876"
+   ],
+   "gares": [],
+   "gravite": "rouge"
+  },
+  {
+   "titre": "Incident lors de la préparation du train : Votre TER du 24/12 sera supprimé.",
+   "description": "Incident lors de la préparation du train : Votre TER du 24/12 sera supprimé.\n\nDes solutions plus adaptées à votre voyage peuvent être disponibles. Pour cela, rendez-vous sur votre site TER Nouvelle-Aquitaine, sur SNCF Connect ou toute autre application de mobilité.",
+   "periode": "mer. 23 déc., 14:51 → jeu. 24 déc., 00:22",
+   "numeros": [
+    "866831"
+   ],
+   "gares": [],
+   "gravite": "rouge"
+  },
+  {
+   "titre": "Mouvement social du personnel",
+   "description": "Mouvement social du personnel\n\n Votre TER du 24/12  sera origine Bordeaux Saint-Jean .\n\nRendez-vous sur votre site TER Nouvelle-Aquitaine, sur SNCF Connect ou toute autre application de mobilité.",
+   "periode": "mer. 23 déc., 14:59 → jeu. 24 déc., 01:34",
+   "numeros": [],
+   "gares": [],
+   "gravite": "orange"
+  },
+  {
+   "titre": "Incident lors de la préparation du train : Votre TER du 24/12 sera supprimé.",
+   "description": "Incident lors de la préparation du train : Votre TER du 24/12 sera supprimé.\n\nDes solutions plus adaptées à votre voyage peuvent être disponibles. Pour cela, rendez-vous sur votre site TER Nouvelle-Aquitaine, sur SNCF Connect ou toute autre application de mobilité.",
+   "periode": "mer. 23 déc., 13:35 → jeu. 24 déc., 00:05",
+   "numeros": [
+    "866875"
+   ],
+   "gares": [],
+   "gravite": "rouge"
+  },
+  {
+   "titre": "Mouvement social du personnel",
+   "description": "Mouvement social du personnel\n\nVotre TER du 24/12  sera terminus Bordeaux Saint-Jean.\n\nRendez-vous sur votre site TER Nouvelle-Aquitaine, sur SNCF Connect ou toute autre application de mobilité.",
+   "periode": "mer. 23 déc., 14:21 → jeu. 24 déc., 01:05",
+   "numeros": [],
+   "gares": [],
+   "gravite": "orange"
+  },
+  {
+   "titre": "Mouvement social du personnel",
+   "description": "Mouvement social du personnel\n\nVotre TER du 24/12  sera terminus Bordeaux Saint-Jean.\n\nRendez-vous sur votre site TER Nouvelle-Aquitaine, sur SNCF Connect ou toute autre application de mobilité.",
+   "periode": "mer. 23 déc., 15:03 → jeu. 24 déc., 01:25",
+   "numeros": [],
+   "gares": [],
+   "gravite": "orange"
+  }
+ ]
 }
