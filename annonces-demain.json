@@ -1,6 +1,6 @@
 {
- "date": "2026-12-25",
- "genere_le": "2026-12-24T17:41:00+01:00",
+ "date": "2026-12-26",
+ "genere_le": "2026-12-25T17:38:00+01:00",
  "trajet": {
   "aller": "La Réole → Bordeaux Saint-Jean",
   "retour": "Bordeaux Saint-Jean → La Réole"
@@ -436,6 +436,19 @@
    ]
   },
   {
+   "numero": "421C",
+   "arrets": [
+    [
+     24,
+     "07:26"
+    ],
+    [
+     0,
+     "08:46"
+    ]
+   ]
+  },
+  {
    "numero": "180A",
    "arrets": [
     [
@@ -721,19 +734,6 @@
     [
      0,
      "11:28"
-    ]
-   ]
-  },
-  {
-   "numero": "180A",
-   "arrets": [
-    [
-     24,
-     "10:38"
-    ],
-    [
-     0,
-     "11:52"
     ]
    ]
   },
@@ -2015,25 +2015,43 @@
  "adapte": null,
  "annonces": [
   {
-   "titre": "Mouvement social du personnel",
-   "description": "Mouvement social du personnel\n\n Votre TER du 25/12  sera origine Bordeaux Saint-Jean .\n\nRendez-vous sur votre site TER Nouvelle-Aquitaine, sur SNCF Connect ou toute autre application de mobilité.",
-   "periode": "jeu. 24 déc., 09:41 → ven. 25 déc., 01:11",
+   "titre": "[PTP] grève SNCF",
+   "description": "[PTP] grève SNCF\n\n Votre TER du 26/12  sera origine Bordeaux Saint-Jean .\n\nRendez-vous sur votre site TER Nouvelle-Aquitaine, sur SNCF Connect ou toute autre application de mobilité.",
+   "periode": "ven. 25 déc., 01:10 → sam. 26 déc., 01:10",
    "numeros": [],
    "gares": [],
    "gravite": "orange"
   },
   {
-   "titre": "Mouvement social du personnel",
-   "description": "Mouvement social du personnel\n\nVotre TER du 25/12  sera terminus Bordeaux Saint-Jean.\n\nRendez-vous sur votre site TER Nouvelle-Aquitaine, sur SNCF Connect ou toute autre application de mobilité.",
-   "periode": "jeu. 24 déc., 09:37 → ven. 25 déc., 01:05",
+   "titre": "Incident lors de la préparation du train",
+   "description": "Incident lors de la préparation du train\n\n Votre TER du 26/12  sera origine Bordeaux Saint-Jean .\n\nRendez-vous sur votre site TER Nouvelle-Aquitaine, sur SNCF Connect ou toute autre application de mobilité.",
+   "periode": "ven. 25 déc., 17:25 → sam. 26 déc., 17:25",
    "numeros": [],
    "gares": [],
-   "gravite": "orange"
+   "gravite": "info"
+  },
+  {
+   "titre": "Mouvement social du personnel : Votre TER du 26/12 sera supprimé.",
+   "description": "Mouvement social du personnel : Votre TER du 26/12 sera supprimé.\n\nDes solutions plus adaptées à votre voyage peuvent être disponibles. Pour cela, rendez-vous sur votre site TER Nouvelle-Aquitaine, sur SNCF Connect ou toute autre application de mobilité.",
+   "periode": "ven. 25 déc., 01:35 → sam. 26 déc., 01:35",
+   "numeros": [
+    "866877"
+   ],
+   "gares": [],
+   "gravite": "rouge"
+  },
+  {
+   "titre": "Incident lors de la préparation du train",
+   "description": "Incident lors de la préparation du train\n\nVotre TER du 26/12  sera terminus Bordeaux Saint-Jean.\n\nRendez-vous sur votre site TER Nouvelle-Aquitaine, sur SNCF Connect ou toute autre application de mobilité.",
+   "periode": "ven. 25 déc., 17:17 → sam. 26 déc., 15:05",
+   "numeros": [],
+   "gares": [],
+   "gravite": "info"
   },
   {
    "titre": "Mouvement social du personnel",
-   "description": "Mouvement social du personnel\n\n Votre TER du 25/12  sera origine Bordeaux Saint-Jean .\n\nRendez-vous sur votre site TER Nouvelle-Aquitaine, sur SNCF Connect ou toute autre application de mobilité.",
-   "periode": "jeu. 24 déc., 09:31 → ven. 25 déc., 01:24",
+   "description": "Mouvement social du personnel\n\nVotre TER du 26/12  sera terminus Bordeaux Saint-Jean.\n\nRendez-vous sur votre site TER Nouvelle-Aquitaine, sur SNCF Connect ou toute autre application de mobilité.",
+   "periode": "ven. 25 déc., 01:03 → sam. 26 déc., 01:03",
    "numeros": [],
    "gares": [],
    "gravite": "orange"
