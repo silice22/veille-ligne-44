@@ -207,11 +207,14 @@ def ecrire_annonces(chemin: str, date_cible: str, trajet_dep: str, trajet_arr: s
                     aller: list[dict], retour: list[dict],
                     situations: list[dict],
                     circulations: list[dict] | None = None,
-                    adapte: dict | None = None) -> None:
+                    adapte: dict | None = None,
+                    aujourdhui: dict | None = None) -> None:
     """Écrit annonces-demain.json : lu par la page web (GitHub Pages).
 
     Le fichier est commité par le workflow ; l'appli l'affiche dans le bandeau
     « Annonces pour demain ». Tout le monde le voit, pas seulement l'abonné.
+    « aujourdhui » conserve le fichier de la veille s'il concernait le jour
+    en cours : l'appli peut ainsi afficher les trains du jour ET de demain.
     """
     data = {
         "date": date_cible,
@@ -225,6 +228,7 @@ def ecrire_annonces(chemin: str, date_cible: str, trajet_dep: str, trajet_arr: s
                     "arrivee": t["heure_arrivee"]} for t in retour],
         "circulations": circulations or [],
         "adapte": adapte,
+        "aujourdhui": aujourdhui,
         "annonces": [
             {
                 "titre": s["titre"],
@@ -328,9 +332,25 @@ def main() -> int:
     except Exception as e:
         print(f"[soire] fiche d'horaires adaptés indisponible : {e}")
 
-    # 4. publication pour l'appli (visible par tous)
+    # 5. publication pour l'appli (visible par tous)
+    #    On conserve d'abord les données du jour : le fichier publié la veille
+    #    au soir concerne aujourd'hui, et l'appli l'affiche pendant la journée.
+    aujourdhui = dt.date.today().isoformat()
+    ancien = None
+    try:
+        with open("annonces-demain.json", encoding="utf-8") as f:
+            ancien = json.load(f)
+    except Exception:
+        pass
+    data_jour = None
+    if isinstance(ancien, dict) and ancien.get("date") == aujourdhui:
+        data_jour = {k: v for k, v in ancien.items()
+                     if k not in ("aujourdhui", "genere_le")}
+        print(f"[soire] données du jour conservées ({aujourdhui})")
+    else:
+        print(f"[soire] pas de données du {aujourdhui} à conserver")
     ecrire_annonces("annonces-demain.json", demain, dep, arr, aller, retour,
-                    situations, circs, adapte)
+                    situations, circs, adapte, data_jour)
     print("--- récap ---")
     print(f"Vos trains du {demain} : {len(aller)} aller, {len(retour)} retour, "
           f"{len(situations)} annonce(s)")

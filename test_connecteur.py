@@ -613,8 +613,15 @@ class TestFicheHoraires(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        import datetime
         import fiche
         cls.fiche = fiche
+        # date figurée : la fiche d'exemple concerne le 21/12/2026, vue du 20/12
+        class DateFixe:
+            @staticmethod
+            def today():
+                return datetime.date(2026, 12, 20)
+        cls.fiche.date = DateFixe
         with open("fixtures/fiche_l44_adaptee.txt", encoding="utf-8") as f:
             cls.texte = f.read()
         cls.parse = fiche.parser_fiche(cls.texte)
